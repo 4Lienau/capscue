@@ -18,7 +18,14 @@ public sealed class AppSettings
     public double MasterVolume { get; set; } = 0.8;
     public bool Muted { get; set; }
     public bool TripleTapMute { get; set; } = true;
-    public bool DisableCapsLock { get; set; }
+    public CapsLockMode CapsLockMode { get; set; } = CapsLockMode.Normal;
+
+    // Migration from settings files written before CapsLockMode existed.
+    [JsonPropertyName("DisableCapsLock")]
+    public bool LegacyDisableCapsLock
+    {
+        set { if (value) CapsLockMode = CapsLockMode.Disabled; }
+    }
     public Dictionary<KeyGroup, GroupSettings> Groups { get; set; } = DefaultGroups();
 
     public static Dictionary<KeyGroup, GroupSettings> DefaultGroups() => new()

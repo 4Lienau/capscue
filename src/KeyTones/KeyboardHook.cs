@@ -11,6 +11,13 @@ public enum KeyGroup
     Other,
 }
 
+public enum CapsLockMode
+{
+    Normal,   // key behaves as usual
+    Disabled, // key does nothing
+    Shift,    // key acts as a Shift key while held
+}
+
 /// <summary>
 /// Global low-level keyboard hook. Classifies each physical key press into a
 /// KeyGroup and raises events. Must be installed on a thread that pumps
@@ -78,6 +85,8 @@ public sealed class KeyboardHook : IDisposable
 
     private const uint KEYEVENTF_KEYUP = 0x0002;
     private const byte CAPS_SCANCODE = 0x3A;
+    private const int VK_LSHIFT = 0xA0;
+    private const byte LSHIFT_SCANCODE = 0x2A;
 
     /// <summary>
     /// If Caps Lock is currently toggled on, injects a synthetic press to turn
@@ -103,8 +112,10 @@ public sealed class KeyboardHook : IDisposable
 
     public bool TripleTapEnabled { get; set; } = true;
 
-    /// <summary>When true, physical Caps Lock presses are swallowed entirely.</summary>
-    public bool BlockCapsLock { get; set; }
+    /// <summary>How the physical Caps Lock key behaves (normal / disabled / shift).</summary>
+    public CapsLockMode CapsLockBehavior { get; set; } = CapsLockMode.Normal;
+
+    private bool _capsHeldAsShift;
 
     public KeyboardHook()
     {
@@ -131,11 +142,31 @@ public sealed class KeyboardHook : IDisposable
 
             if (!injected)
             {
-                // Swallow physical Caps Lock completely when disabled: no
-                // toggle, no sound, nothing. Injected events (including our
-                // own state-clearing SendInput) still pass through.
-                if (BlockCapsLock && vk == VK_CAPITAL)
+                // Physical Caps Lock is swallowed in Disabled and Shift modes.
+                // In Shift mode a synthetic Shift press is held for as long as
+                // the physical key is held, so the OS (and every app) sees a
+                // real Shift. Injected events — including our own — bypass this.
+                if (vk == VK_CAPITAL && CapsLockBehavior != CapsLockMode.Normal)
+                {
+                    if (CapsLockBehavior == CapsLockMode.Shift)
+                    {
+                        if (msg == WM_KEYDOWN || msg == WM_SYSKEYDOWN)
+                        {
+                            if (!_capsHeldAsShift)
+                            {
+                                _capsHeldAsShift = true;
+                                keybd_event((byte)VK_LSHIFT, LSHIFT_SCANCODE, 0, UIntPtr.Zero);
+                                KeyPressed?.Invoke(KeyGroup.Modifier);
+                            }
+                        }
+                        else if (msg == WM_KEYUP || msg == WM_SYSKEYUP)
+                        {
+                            _capsHeldAsShift = false;
+                            keybd_event((byte)VK_LSHIFT, LSHIFT_SCANCODE, KEYEVENTF_KEYUP, UIntPtr.Zero);
+                        }
+                    }
                     return (IntPtr)1;
+                }
 
                 if (msg == WM_KEYDOWN || msg == WM_SYSKEYDOWN)
                 {
@@ -195,6 +226,11 @@ public sealed class KeyboardHook : IDisposable
 
     public void Dispose()
     {
+        if (_capsHeldAsShift)
+        {
+            _capsHeldAsShift = false;
+            keybd_event((byte)VK_LSHIFT, LSHIFT_SCANCODE, KEYEVENTF_KEYUP, UIntPtr.Zero);
+        }
         if (_hookId != IntPtr.Zero)
         {
             UnhookWindowsHookEx(_hookId);

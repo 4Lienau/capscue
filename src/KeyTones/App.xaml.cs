@@ -43,12 +43,12 @@ public partial class App : System.Windows.Application
         _hook = new KeyboardHook
         {
             TripleTapEnabled = Settings.TripleTapMute,
-            BlockCapsLock = Settings.DisableCapsLock,
+            CapsLockBehavior = Settings.CapsLockMode,
         };
         _hook.KeyPressed += OnKeyPressed;
         _hook.TripleTapDetected += () => SetMuted(!Settings.Muted);
         _hook.Install();
-        if (Settings.DisableCapsLock)
+        if (Settings.CapsLockMode != CapsLockMode.Normal)
             KeyboardHook.ClearCapsLockState();
 
         CreateTrayIcon();
@@ -92,11 +92,11 @@ public partial class App : System.Windows.Application
         if (_hook != null) _hook.TripleTapEnabled = enabled;
     }
 
-    public void SetCapsLockDisabled(bool disabled)
+    public void SetCapsLockMode(CapsLockMode mode)
     {
-        Settings.DisableCapsLock = disabled;
-        if (_hook != null) _hook.BlockCapsLock = disabled;
-        if (disabled)
+        Settings.CapsLockMode = mode;
+        if (_hook != null) _hook.CapsLockBehavior = mode;
+        if (mode != CapsLockMode.Normal)
             KeyboardHook.ClearCapsLockState();
     }
 

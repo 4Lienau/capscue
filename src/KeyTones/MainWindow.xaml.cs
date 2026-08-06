@@ -22,7 +22,7 @@ public partial class MainWindow : Window
         var settings = App.Current.Settings;
         MuteBox.IsChecked = settings.Muted;
         TripleTapBox.IsChecked = settings.TripleTapMute;
-        DisableCapsBox.IsChecked = settings.DisableCapsLock;
+        CapsModeCombo.SelectedIndex = (int)settings.CapsLockMode;
         StartupBox.IsChecked = StartupManager.IsEnabled();
         MasterVolumeSlider.Value = settings.MasterVolume;
 
@@ -68,10 +68,10 @@ public partial class MainWindow : Window
         ScheduleSave();
     }
 
-    private void OnDisableCapsChanged(object sender, RoutedEventArgs e)
+    private void OnCapsModeChanged(object sender, System.Windows.Controls.SelectionChangedEventArgs e)
     {
-        if (_initializing) return;
-        App.Current.SetCapsLockDisabled(DisableCapsBox.IsChecked == true);
+        if (_initializing || CapsModeCombo.SelectedIndex < 0) return;
+        App.Current.SetCapsLockMode((CapsLockMode)CapsModeCombo.SelectedIndex);
         ScheduleSave();
     }
 
