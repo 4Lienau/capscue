@@ -1,0 +1,177 @@
+using System.Runtime.InteropServices;
+
+namespace KeyTonesWin;
+
+public enum KeyGroup
+{
+    Lowercase,
+    Uppercase,
+    Space,
+    Modifier,
+    Other,
+}
+
+/// <summary>
+/// Global low-level keyboard hook. Classifies each physical key press into a
+/// KeyGroup and raises events. Must be installed on a thread that pumps
+/// messages (the WPF UI thread). The keystroke itself is never stored,
+/// logged, or forwarded anywhere — it is classified and discarded.
+/// </summary>
+public sealed class KeyboardHook : IDisposable
+{
+    private const int WH_KEYBOARD_LL = 13;
+    private const int WM_KEYDOWN = 0x0100;
+    private const int WM_KEYUP = 0x0101;
+    private const int WM_SYSKEYDOWN = 0x0104;
+    private const int WM_SYSKEYUP = 0x0105;
+    private const uint LLKHF_INJECTED = 0x10;
+
+    private const int VK_SHIFT = 0x10;
+    private const int VK_CAPITAL = 0x14;
+    private const int VK_SPACE = 0x20;
+
+    private static readonly HashSet<int> ModifierVks = new()
+    {
+        0x10, 0xA0, 0xA1, // Shift
+        0x11, 0xA2, 0xA3, // Ctrl
+        0x12, 0xA4, 0xA5, // Alt
+        0x5B, 0x5C,       // Win
+        0x14,             // Caps Lock
+    };
+
+    private static readonly HashSet<int> TripleTapVks = new() { 0xA2, 0xA3 }; // L/R Ctrl
+
+    private const int TripleTapWindowMs = 600;
+
+    private delegate IntPtr LowLevelKeyboardProc(int nCode, IntPtr wParam, IntPtr lParam);
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct KBDLLHOOKSTRUCT
+    {
+        public uint vkCode;
+        public uint scanCode;
+        public uint flags;
+        public uint time;
+        public IntPtr dwExtraInfo;
+    }
+
+    [DllImport("user32.dll", SetLastError = true)]
+    private static extern IntPtr SetWindowsHookEx(int idHook, LowLevelKeyboardProc lpfn, IntPtr hMod, uint dwThreadId);
+
+    [DllImport("user32.dll", SetLastError = true)]
+    private static extern bool UnhookWindowsHookEx(IntPtr hhk);
+
+    [DllImport("user32.dll")]
+    private static extern IntPtr CallNextHookEx(IntPtr hhk, int nCode, IntPtr wParam, IntPtr lParam);
+
+    [DllImport("kernel32.dll")]
+    private static extern IntPtr GetModuleHandle(string? lpModuleName);
+
+    [DllImport("user32.dll")]
+    private static extern short GetAsyncKeyState(int vKey);
+
+    [DllImport("user32.dll")]
+    private static extern short GetKeyState(int nVirtKey);
+
+    private readonly LowLevelKeyboardProc _proc;
+    private IntPtr _hookId = IntPtr.Zero;
+    private readonly HashSet<int> _heldKeys = new();
+
+    private int _tapCount;
+    private uint _lastTapTime;
+
+    public event Action<KeyGroup>? KeyPressed;
+    public event Action? TripleTapDetected;
+
+    public bool TripleTapEnabled { get; set; } = true;
+
+    public KeyboardHook()
+    {
+        _proc = HookCallback;
+    }
+
+    public void Install()
+    {
+        if (_hookId != IntPtr.Zero) return;
+        _hookId = SetWindowsHookEx(WH_KEYBOARD_LL, _proc, GetModuleHandle(null), 0);
+        if (_hookId == IntPtr.Zero)
+            throw new InvalidOperationException(
+                $"Failed to install keyboard hook (error {Marshal.GetLastWin32Error()}).");
+    }
+
+    private IntPtr HookCallback(int nCode, IntPtr wParam, IntPtr lParam)
+    {
+        if (nCode >= 0)
+        {
+            var msg = (int)wParam;
+            var info = Marshal.PtrToStructure<KBDLLHOOKSTRUCT>(lParam);
+            var vk = (int)info.vkCode;
+            bool injected = (info.flags & LLKHF_INJECTED) != 0;
+
+            if (!injected)
+            {
+                if (msg == WM_KEYDOWN || msg == WM_SYSKEYDOWN)
+                {
+                    bool isRepeat = !_heldKeys.Add(vk);
+                    bool isModifier = ModifierVks.Contains(vk);
+
+                    // Holding a modifier auto-repeats WM_KEYDOWN; only sound the initial press.
+                    if (!isModifier || !isRepeat)
+                    {
+                        KeyPressed?.Invoke(Classify(vk));
+                    }
+
+                    if (!isRepeat)
+                        TrackTripleTap(vk, info.time);
+                }
+                else if (msg == WM_KEYUP || msg == WM_SYSKEYUP)
+                {
+                    _heldKeys.Remove(vk);
+                }
+            }
+        }
+        return CallNextHookEx(_hookId, nCode, wParam, lParam);
+    }
+
+    private static KeyGroup Classify(int vk)
+    {
+        if (vk is >= 0x41 and <= 0x5A) // A–Z
+        {
+            bool shift = (GetAsyncKeyState(VK_SHIFT) & 0x8000) != 0;
+            bool caps = (GetKeyState(VK_CAPITAL) & 1) != 0;
+            return shift ^ caps ? KeyGroup.Uppercase : KeyGroup.Lowercase;
+        }
+        if (vk == VK_SPACE) return KeyGroup.Space;
+        if (ModifierVks.Contains(vk)) return KeyGroup.Modifier;
+        return KeyGroup.Other;
+    }
+
+    private void TrackTripleTap(int vk, uint time)
+    {
+        if (!TripleTapEnabled) return;
+
+        if (!TripleTapVks.Contains(vk))
+        {
+            _tapCount = 0;
+            return;
+        }
+
+        _tapCount = time - _lastTapTime <= TripleTapWindowMs ? _tapCount + 1 : 1;
+        _lastTapTime = time;
+
+        if (_tapCount >= 3)
+        {
+            _tapCount = 0;
+            TripleTapDetected?.Invoke();
+        }
+    }
+
+    public void Dispose()
+    {
+        if (_hookId != IntPtr.Zero)
+        {
+            UnhookWindowsHookEx(_hookId);
+            _hookId = IntPtr.Zero;
+        }
+    }
+}
