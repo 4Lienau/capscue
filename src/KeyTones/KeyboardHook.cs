@@ -73,6 +73,24 @@ public sealed class KeyboardHook : IDisposable
     [DllImport("user32.dll")]
     private static extern short GetKeyState(int nVirtKey);
 
+    [DllImport("user32.dll")]
+    private static extern void keybd_event(byte bVk, byte bScan, uint dwFlags, UIntPtr dwExtraInfo);
+
+    private const uint KEYEVENTF_KEYUP = 0x0002;
+    private const byte CAPS_SCANCODE = 0x3A;
+
+    /// <summary>
+    /// If Caps Lock is currently toggled on, injects a synthetic press to turn
+    /// it off. Injected events carry LLKHF_INJECTED, so they bypass both the
+    /// block and the sound handling above.
+    /// </summary>
+    public static void ClearCapsLockState()
+    {
+        if ((GetKeyState(VK_CAPITAL) & 1) == 0) return;
+        keybd_event((byte)VK_CAPITAL, CAPS_SCANCODE, 0, UIntPtr.Zero);
+        keybd_event((byte)VK_CAPITAL, CAPS_SCANCODE, KEYEVENTF_KEYUP, UIntPtr.Zero);
+    }
+
     private readonly LowLevelKeyboardProc _proc;
     private IntPtr _hookId = IntPtr.Zero;
     private readonly HashSet<int> _heldKeys = new();
@@ -84,6 +102,9 @@ public sealed class KeyboardHook : IDisposable
     public event Action? TripleTapDetected;
 
     public bool TripleTapEnabled { get; set; } = true;
+
+    /// <summary>When true, physical Caps Lock presses are swallowed entirely.</summary>
+    public bool BlockCapsLock { get; set; }
 
     public KeyboardHook()
     {
@@ -110,6 +131,12 @@ public sealed class KeyboardHook : IDisposable
 
             if (!injected)
             {
+                // Swallow physical Caps Lock completely when disabled: no
+                // toggle, no sound, nothing. Injected events (including our
+                // own state-clearing SendInput) still pass through.
+                if (BlockCapsLock && vk == VK_CAPITAL)
+                    return (IntPtr)1;
+
                 if (msg == WM_KEYDOWN || msg == WM_SYSKEYDOWN)
                 {
                     bool isRepeat = !_heldKeys.Add(vk);

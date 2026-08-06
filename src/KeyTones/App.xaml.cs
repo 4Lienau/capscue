@@ -40,10 +40,16 @@ public partial class App : System.Windows.Application
         _audio = new AudioEngine(Settings.MasterVolume);
         RebuildAllSounds();
 
-        _hook = new KeyboardHook { TripleTapEnabled = Settings.TripleTapMute };
+        _hook = new KeyboardHook
+        {
+            TripleTapEnabled = Settings.TripleTapMute,
+            BlockCapsLock = Settings.DisableCapsLock,
+        };
         _hook.KeyPressed += OnKeyPressed;
         _hook.TripleTapDetected += () => SetMuted(!Settings.Muted);
         _hook.Install();
+        if (Settings.DisableCapsLock)
+            KeyboardHook.ClearCapsLockState();
 
         CreateTrayIcon();
     }
@@ -84,6 +90,14 @@ public partial class App : System.Windows.Application
     {
         Settings.TripleTapMute = enabled;
         if (_hook != null) _hook.TripleTapEnabled = enabled;
+    }
+
+    public void SetCapsLockDisabled(bool disabled)
+    {
+        Settings.DisableCapsLock = disabled;
+        if (_hook != null) _hook.BlockCapsLock = disabled;
+        if (disabled)
+            KeyboardHook.ClearCapsLockState();
     }
 
     public void SetMuted(bool muted)

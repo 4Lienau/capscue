@@ -18,6 +18,7 @@ public sealed class AppSettings
     public double MasterVolume { get; set; } = 0.8;
     public bool Muted { get; set; }
     public bool TripleTapMute { get; set; } = true;
+    public bool DisableCapsLock { get; set; }
     public Dictionary<KeyGroup, GroupSettings> Groups { get; set; } = DefaultGroups();
 
     public static Dictionary<KeyGroup, GroupSettings> DefaultGroups() => new()

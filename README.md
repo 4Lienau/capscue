@@ -16,6 +16,9 @@ This is an unofficial, unaffiliated personal utility, not a port of the original
   harmonic), so every combination of knobs works.
 - **Triple-tap mute** — tap Ctrl three times quickly to toggle all sounds,
   with a rising/falling blip as confirmation.
+- **Disable Caps Lock** — optionally swallow the Caps Lock key entirely (and
+  clear its state if it was on), so it can never be pressed by accident.
+  Applies while KeyTones is running; the key returns to normal on exit.
 - **Tray app** — lives in the system tray; double-click for settings,
   right-click for mute / start-with-Windows / exit.
 - **Low latency** — a WASAPI output stream stays open and pre-rendered buffers are

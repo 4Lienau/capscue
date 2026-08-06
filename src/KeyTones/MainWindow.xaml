@@ -15,6 +15,10 @@
                       Margin="0,6,0,0"
                       Content="Triple-tap Ctrl to toggle mute"
                       Checked="OnTripleTapChanged" Unchecked="OnTripleTapChanged"/>
+            <CheckBox x:Name="DisableCapsBox"
+                      Margin="0,6,0,0"
+                      Content="Disable the Caps Lock key entirely (while KeyTones is running)"
+                      Checked="OnDisableCapsChanged" Unchecked="OnDisableCapsChanged"/>
             <CheckBox x:Name="StartupBox"
                       Margin="0,6,0,0"
                       Content="Start with Windows"

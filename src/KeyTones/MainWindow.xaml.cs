@@ -22,6 +22,7 @@ public partial class MainWindow : Window
         var settings = App.Current.Settings;
         MuteBox.IsChecked = settings.Muted;
         TripleTapBox.IsChecked = settings.TripleTapMute;
+        DisableCapsBox.IsChecked = settings.DisableCapsLock;
         StartupBox.IsChecked = StartupManager.IsEnabled();
         MasterVolumeSlider.Value = settings.MasterVolume;
 
@@ -64,6 +65,13 @@ public partial class MainWindow : Window
     {
         if (_initializing) return;
         App.Current.SetTripleTapMute(TripleTapBox.IsChecked == true);
+        ScheduleSave();
+    }
+
+    private void OnDisableCapsChanged(object sender, RoutedEventArgs e)
+    {
+        if (_initializing) return;
+        App.Current.SetCapsLockDisabled(DisableCapsBox.IsChecked == true);
         ScheduleSave();
     }
 
