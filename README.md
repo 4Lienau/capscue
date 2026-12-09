@@ -11,9 +11,26 @@ This is an unofficial, unaffiliated personal utility, not a port of the original
 
 - **Per-group sounds** — uppercase letters ring noticeably brighter than lowercase,
   the space bar thumps low, modifiers tick softly.
-- **Four knobs per group** — Pitch, Length, Damping, and Volume, with a Test button,
-  just like the original. Sounds are synthesized in-app (a damped sine with a soft
-  harmonic), so every combination of knobs works.
+- **Four knobs per group**: Pitch, Length, Damping, and Volume, as rotary knobs on a
+  mixer-style board. Drag up or down, use the mouse wheel or arrow keys, hold Shift
+  for fine steps, and double-click a knob to reset it. Click a row name to hear that
+  group. Turning Volume all the way down shows OFF and silences the group, and
+  "Recall Default" restores the stock sounds. Sounds are synthesized in-app (a damped
+  sine with a soft harmonic), so every combination of knobs works. The window has
+  Sound, Vision, Apps, and Settings tabs.
+- **Screen-edge glow**: a soft band pulses along one edge of the screen on every
+  keystroke. Each key group has its own color (uppercase defaults to a different
+  color, so a stuck Caps Lock is visible as well as audible), on/off switch,
+  fade-out time, height, width and position along the edge, plus a preview button.
+  Choose the edge and the display: the primary one, all displays, a specific one, or
+  whichever holds the active window. The glow is click-through, never takes focus,
+  and works independently of mute.
+- **Per-app rules**: exclude specific apps, or switch to an allow-list so KeyTones
+  only works in the apps you pick. Manage the list on the Apps tab (choose from
+  running apps or browse for an .exe), and toggle the app you are typing in from the
+  tray menu. Rules silence both sound and glow but leave the Caps Lock options
+  alone. Apps are matched by executable name, and some Microsoft Store apps run
+  inside `ApplicationFrameHost.exe`, so they show up under that name.
 - **Triple-tap mute** — tap Ctrl three times quickly to toggle all sounds,
   with a rising/falling blip as confirmation.
 - **Tame the Caps Lock key** — three modes: Normal, Disabled (the key does
@@ -22,7 +39,7 @@ This is an unofficial, unaffiliated personal utility, not a port of the original
   Non-normal modes also clear the caps state if it was already on. Applies
   while KeyTones is running; the key returns to normal on exit.
 - **Tray app** — lives in the system tray; double-click for settings,
-  right-click for mute / start-with-Windows / exit.
+  right-click for mute / visual feedback / start-with-Windows / exit.
 - **Low latency** — a WASAPI output stream stays open and pre-rendered buffers are
   mixed into it, so the click lands with the keystroke. Overlapping keystrokes mix
   naturally instead of cutting each other off.
@@ -53,8 +70,6 @@ yourself.
 
 ## Not yet implemented (vs. the Mac original)
 
-- Screen-border glow visual feedback
-- Per-app enable/disable rules
 - Importing custom sound files
 - Siri/Shortcuts equivalents (a global hotkey beyond triple-tap Ctrl)
 

@@ -14,6 +14,9 @@ public partial class App : System.Windows.Application
     private Icon? _activeIcon;
     private Icon? _mutedIcon;
     private MainWindow? _settingsWindow;
+    private readonly List<GlowOverlay> _glows = new();
+    private readonly ForegroundAppTracker _appTracker = new();
+    private WinForms.ToolStripMenuItem? _glowMenuItem;
 
     private readonly Dictionary<KeyGroup, float[]> _sounds = new();
 
@@ -51,15 +54,169 @@ public partial class App : System.Windows.Application
         if (Settings.CapsLockMode != CapsLockMode.Normal)
             KeyboardHook.ClearCapsLockState();
 
+        ApplyGlowSettings();
+        Microsoft.Win32.SystemEvents.DisplaySettingsChanged += OnDisplaySettingsChanged;
+
         CreateTrayIcon();
     }
 
     private void OnKeyPressed(KeyGroup group)
     {
-        if (Settings.Muted) return;
-        if (!Settings.Groups.TryGetValue(group, out var gs) || !gs.Enabled) return;
-        if (_sounds.TryGetValue(group, out var buffer))
+        if (!Settings.Groups.TryGetValue(group, out var gs)) return;
+
+        // Per-app rules silence both sound and glow, but never apply to this app's own window.
+        var app = _appTracker.Current();
+        if (!_appTracker.IsSelf && !Settings.Apps.IsActiveFor(app?.Exe)) return;
+
+        // Sound and glow are independent: the glow ignores mute and the sound toggle.
+        if (!Settings.Muted && gs.Volume > 0 && _sounds.TryGetValue(group, out var buffer))
             _audio?.Play(buffer);
+
+        if (Settings.Glow.Enabled && gs.GlowEnabled == true)
+        {
+            // Keep the hook callback fast: do the window work after it returns.
+            Dispatcher.BeginInvoke(() => PulseAll(group));
+        }
+    }
+
+    public AppEntry? LastTypedApp => _appTracker.LastOther;
+
+    public string DescribeToggle(AppEntry app)
+    {
+        bool listed = Settings.Apps.IsListed(app.Exe);
+        return Settings.Apps.Mode == AppFilterMode.AllowedOnly
+            ? (listed ? $"Remove {app.Exe} from allowed apps" : $"Allow {app.Exe}")
+            : (listed ? $"Include {app.Exe}" : $"Exclude {app.Exe}");
+    }
+
+    public void AddApp(AppEntry app)
+    {
+        var list = Settings.Apps.ActiveList;
+        var existing = list.FirstOrDefault(a => string.Equals(a.Exe, app.Exe, StringComparison.OrdinalIgnoreCase));
+        if (existing != null)
+            existing.Path = app.Path ?? existing.Path;
+        else
+            list.Add(new AppEntry { Exe = app.Exe, Path = app.Path });
+        AppRulesChanged();
+    }
+
+    public void RemoveApp(string exe)
+    {
+        Settings.Apps.ActiveList.RemoveAll(a => string.Equals(a.Exe, exe, StringComparison.OrdinalIgnoreCase));
+        AppRulesChanged();
+    }
+
+    public void ToggleApp(AppEntry app)
+    {
+        if (Settings.Apps.IsListed(app.Exe)) RemoveApp(app.Exe);
+        else AddApp(app);
+    }
+
+    public void SetAppFilterMode(AppFilterMode mode)
+    {
+        Settings.Apps.Mode = mode;
+        AppRulesChanged();
+    }
+
+    private void AppRulesChanged()
+    {
+        SettingsStore.Save(Settings);
+        _settingsWindow?.RefreshApps();
+    }
+
+    private void PulseAll(KeyGroup group)
+    {
+        foreach (var glow in _glows) glow.Pulse(group);
+    }
+
+    // Follow monitors being added or removed so "all displays" mode keeps one overlay per screen.
+    private void OnDisplaySettingsChanged(object? sender, EventArgs e) =>
+        Dispatcher.BeginInvoke(ApplyGlowSettings);
+
+    public void ApplyGlowSettings()
+    {
+        if (!Settings.Glow.Enabled)
+        {
+            CloseGlows();
+            return;
+        }
+
+        var wanted = Settings.Glow.Display == GlowSettings.AllDisplays
+            ? WinForms.Screen.AllScreens.Select(sc => (string?)sc.DeviceName).ToList()
+            : new List<string?> { null };
+
+        if (!_glows.Select(g => g.FixedDeviceName).SequenceEqual(wanted))
+        {
+            CloseGlows();
+            foreach (var name in wanted)
+            {
+                var glow = new GlowOverlay(name);
+                _glows.Add(glow);
+                glow.Show();
+            }
+        }
+
+        foreach (var glow in _glows)
+            glow.Configure(Settings.Glow, Settings.Groups);
+    }
+
+    private void CloseGlows()
+    {
+        foreach (var glow in _glows) glow.Close();
+        _glows.Clear();
+    }
+
+    public void SetGlowEnabled(bool enabled)
+    {
+        if (Settings.Glow.Enabled == enabled) return;
+        Settings.Glow.Enabled = enabled;
+        ApplyGlowSettings();
+        SettingsStore.Save(Settings);
+
+        if (_glowMenuItem != null) _glowMenuItem.Checked = enabled;
+        _settingsWindow?.RefreshGlowState();
+    }
+
+    public void RecallSoundDefaults()
+    {
+        var defaults = AppSettings.DefaultGroups();
+        foreach (var (group, gs) in Settings.Groups)
+        {
+            var d = defaults[group];
+            gs.Pitch = d.Pitch;
+            gs.LengthMs = d.LengthMs;
+            gs.Damping = d.Damping;
+            gs.Volume = d.Volume;
+        }
+        RebuildAllSounds();
+        SettingsStore.Save(Settings);
+    }
+
+    public void RecallGlowDefaults()
+    {
+        var fresh = new GlowSettings();
+        Settings.Glow.Edge = fresh.Edge;
+        Settings.Glow.Display = fresh.Display;
+
+        var defaults = AppSettings.DefaultGroups();
+        foreach (var (group, gs) in Settings.Groups)
+        {
+            gs.GlowEnabled = defaults[group].GlowEnabled;
+            gs.GlowColor = defaults[group].GlowColor;
+            gs.GlowFadeMs = defaults[group].GlowFadeMs;
+            gs.GlowHeight = defaults[group].GlowHeight;
+            gs.GlowWidth = defaults[group].GlowWidth;
+            gs.GlowPosition = defaults[group].GlowPosition;
+        }
+        ApplyGlowSettings();
+        SettingsStore.Save(Settings);
+    }
+
+    /// <summary>Pulse a group's color regardless of its own glow flag, so color edits are visible.</summary>
+    public void PreviewGlow(KeyGroup group)
+    {
+        if (!Settings.Glow.Enabled) return;
+        PulseAll(group);
     }
 
     public void RebuildSound(KeyGroup group)
@@ -78,6 +235,10 @@ public partial class App : System.Windows.Application
     {
         if (_sounds.TryGetValue(group, out var buffer))
             _audio?.Play(buffer);
+
+        // Mirror what typing would do for this group.
+        if (Settings.Groups.TryGetValue(group, out var gs) && gs.GlowEnabled == true)
+            PreviewGlow(group);
     }
 
     public void SetMasterVolume(double volume)
@@ -139,6 +300,30 @@ public partial class App : System.Windows.Application
         _muteMenuItem.Click += (_, _) => SetMuted(!Settings.Muted);
         menu.Items.Add(_muteMenuItem);
 
+        _glowMenuItem = new WinForms.ToolStripMenuItem("Visual feedback") { Checked = Settings.Glow.Enabled };
+        _glowMenuItem.Click += (_, _) => SetGlowEnabled(!Settings.Glow.Enabled);
+        menu.Items.Add(_glowMenuItem);
+
+        var appItem = new WinForms.ToolStripMenuItem("Exclude active app") { Enabled = false };
+        appItem.Click += (_, _) =>
+        {
+            if (LastTypedApp is { } app) ToggleApp(app);
+        };
+        menu.Items.Add(appItem);
+        menu.Opening += (_, _) =>
+        {
+            if (LastTypedApp is { } app)
+            {
+                appItem.Text = DescribeToggle(app);
+                appItem.Enabled = true;
+            }
+            else
+            {
+                appItem.Text = "Exclude active app";
+                appItem.Enabled = false;
+            }
+        };
+
         var startupItem = new WinForms.ToolStripMenuItem("Start with Windows")
         {
             Checked = StartupManager.IsEnabled(),
@@ -199,6 +384,8 @@ public partial class App : System.Windows.Application
     public void ExitApplication()
     {
         SettingsStore.Save(Settings);
+        Microsoft.Win32.SystemEvents.DisplaySettingsChanged -= OnDisplaySettingsChanged;
+        CloseGlows();
         if (_tray != null) _tray.Visible = false;
         _tray?.Dispose();
         _hook?.Dispose();
