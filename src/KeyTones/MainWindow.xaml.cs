@@ -13,6 +13,27 @@ public class SoundChoice
     public string Name { get; set; } = "";
 }
 
+/// <summary>One row of the known-devices list in the Settings tab.</summary>
+public sealed class DeviceRow
+{
+    public DeviceRow(DeviceProfile profile, bool isActive)
+    {
+        Id = profile.Id;
+        Name = string.IsNullOrWhiteSpace(profile.Name) ? "Unknown device" : profile.Name;
+        IsActive = isActive;
+        VolumeText = $"{(int)Math.Round(profile.Volume * 100)}%";
+        GlowOpacity = profile.GlowEnabled ? 1.0 : 0.3;
+    }
+
+    public string Id { get; }
+    public string Name { get; }
+    public bool IsActive { get; }
+    public string VolumeText { get; }
+    public double GlowOpacity { get; }
+    public Visibility ActiveVisibility => IsActive ? Visibility.Visible : Visibility.Collapsed;
+    public Visibility ForgetVisibility => IsActive ? Visibility.Collapsed : Visibility.Visible;
+}
+
 public partial class MainWindow : Window
 {
     private readonly DispatcherTimer _saveTimer;
@@ -96,6 +117,7 @@ public partial class MainWindow : Window
         RefreshApps();
         Activated += (_, _) => UpdateExcludeButton();
 
+        RefreshDeviceState();
         _initializing = false;
     }
 
@@ -415,6 +437,13 @@ public partial class MainWindow : Window
         SizeToContent = SizeToContent.Manual;
         MaxHeight = SystemParameters.WorkArea.Height;
         Height = Math.Min(natural, MaxHeight);
+
+        // CenterScreen was applied before the content gave the window its height, so
+        // the window sat low and ran off the bottom. Center again with the real size,
+        // inside the work area so the taskbar is never covered.
+        var area = SystemParameters.WorkArea;
+        Left = area.Left + Math.Max(0, (area.Width - ActualWidth) / 2);
+        Top = area.Top + Math.Max(0, (area.Height - Height) / 2);
     }
 
     private void OnGlowSliderEditCompleted(object? sender, EventArgs e)
@@ -623,6 +652,49 @@ public partial class MainWindow : Window
         _initializing = true;
         GlowBox.IsChecked = App.Current.Settings.Glow.Enabled;
         _initializing = false;
+    }
+
+    /// <summary>
+    /// Called by App when the active output device changes or a device is forgotten:
+    /// shows the live values and the device list. Saves nothing.
+    /// </summary>
+    public void RefreshDeviceState()
+    {
+        bool wasInitializing = _initializing;
+        _initializing = true;
+        try
+        {
+            var settings = App.Current.Settings;
+            MasterVolumeKnob.Value = settings.MasterVolume;
+            MuteBox.IsChecked = settings.Muted;
+            GlowBox.IsChecked = settings.Glow.Enabled;
+
+            var active = settings.ActiveDevice;
+            DeviceCaption.Text = active != null && !string.IsNullOrWhiteSpace(active.Name)
+                ? active.Name
+                : "No sound output device";
+            GlowDeviceHint.Text = active != null && !string.IsNullOrWhiteSpace(active.Name)
+                ? $"Show the glow while \"{active.Name}\" is the active sound output."
+                : "Pulse a soft glow at the screen edge on every keystroke.";
+
+            var rows = settings.Devices
+                .OrderByDescending(d => d.Id == settings.ActiveDeviceId)
+                .ThenBy(d => d.Name, StringComparer.CurrentCultureIgnoreCase)
+                .Select(d => new DeviceRow(d, d.Id == settings.ActiveDeviceId))
+                .ToList();
+            DeviceList.ItemsSource = rows;
+            DeviceListEmpty.Visibility = rows.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+        }
+        finally
+        {
+            _initializing = wasInitializing;
+        }
+    }
+
+    private void OnForgetDeviceClicked(object sender, RoutedEventArgs e)
+    {
+        if (sender is FrameworkElement { DataContext: DeviceRow row })
+            App.Current.ForgetDevice(row.Id);
     }
 
     private void PopulateDisplays(string saved)

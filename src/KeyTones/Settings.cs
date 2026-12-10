@@ -257,10 +257,85 @@ public sealed class GroupSettings
     }
 }
 
+/// <summary>
+/// Volume and glow remembered for one sound output device. Mute is deliberately not
+/// part of this: it is one global switch, so muting silences every device and a
+/// device change never brings the sound back unexpectedly.
+/// </summary>
+public sealed class DeviceProfile
+{
+    public string Id { get; set; } = "";          // Windows audio endpoint id
+    public string Name { get; set; } = "";        // friendly name last seen
+    public double Volume { get; set; } = 0.8;     // 0..1
+    public bool GlowEnabled { get; set; } = true;
+}
+
 public sealed class AppSettings
 {
     public double MasterVolume { get; set; } = 0.8;
     public bool Muted { get; set; }
+    public List<DeviceProfile> Devices { get; set; } = new();
+    public string ActiveDeviceId { get; set; } = "";
+
+    /// <summary>The profile whose id is ActiveDeviceId, or null when no output device is active.</summary>
+    [JsonIgnore]
+    public DeviceProfile? ActiveDevice =>
+        string.IsNullOrEmpty(ActiveDeviceId) ? null : Devices.FirstOrDefault(d => d.Id == ActiveDeviceId);
+
+    /// <summary>
+    /// Switch to another output device: remember the live values under the old one, then
+    /// load the new one's profile into the live values (MasterVolume, Glow.Enabled).
+    /// A device seen for the first time inherits the live values. Muted is never touched.
+    /// </summary>
+    public DeviceProfile? ActivateDevice(string? id, string? name)
+    {
+        StoreToActiveDevice();
+
+        if (string.IsNullOrEmpty(id))
+        {
+            ActiveDeviceId = "";
+            return null;
+        }
+
+        var profile = Devices.FirstOrDefault(d => d.Id == id);
+        if (profile != null)
+        {
+            if (!string.IsNullOrEmpty(name)) profile.Name = name;
+            MasterVolume = profile.Volume;
+            Glow.Enabled = profile.GlowEnabled;
+        }
+        else
+        {
+            profile = new DeviceProfile
+            {
+                Id = id,
+                Name = name ?? "",
+                Volume = MasterVolume,
+                GlowEnabled = Glow.Enabled,
+            };
+            Devices.Add(profile);
+        }
+        ActiveDeviceId = id;
+        return profile;
+    }
+
+    /// <summary>Copy the live values into the active device's profile; no-op without one.</summary>
+    public void StoreToActiveDevice()
+    {
+        var profile = ActiveDevice;
+        if (profile == null) return;
+        profile.Volume = MasterVolume;
+        profile.GlowEnabled = Glow.Enabled;
+    }
+
+    /// <summary>Remove a device's profile. False for the active device or an unknown id.</summary>
+    public bool ForgetDevice(string id)
+    {
+        if (id == ActiveDeviceId) return false;
+        var profile = Devices.FirstOrDefault(d => d.Id == id);
+        return profile != null && Devices.Remove(profile);
+    }
+
     public bool TripleTapMute { get; set; } = true;
     public CapsLockMode CapsLockMode { get; set; } = CapsLockMode.Normal;
 
@@ -314,6 +389,24 @@ public sealed class AppSettings
         Glow ??= new();
         Apps ??= new();
         Apps.Normalize();
+
+        // No migration step for per-device profiles: a settings file from before this
+        // feature has no Devices, and its global volume and glow values become the first
+        // device's profile through the inherit rule in ActivateDevice. A "Muted" value on
+        // a profile written by an earlier build is simply ignored on load.
+        Devices ??= new();
+        var seenDevices = new HashSet<string>();
+        var keptDevices = new List<DeviceProfile>();
+        foreach (var device in Devices)
+        {
+            if (device == null || string.IsNullOrWhiteSpace(device.Id) || !seenDevices.Add(device.Id)) continue;
+            device.Name ??= "";
+            device.Volume = double.IsNaN(device.Volume) ? 0.8 : Math.Clamp(device.Volume, 0, 1);
+            keptDevices.Add(device);
+        }
+        Devices = keptDevices;
+        ActiveDeviceId ??= "";
+        if (!Devices.Any(d => d.Id == ActiveDeviceId)) ActiveDeviceId = "";
 
         EnsurePresets();
         EnsureGlowPresets();

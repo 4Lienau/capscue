@@ -40,6 +40,8 @@ public partial class App : System.Windows.Application
         Settings = SettingsStore.Load();
 
         _audio = new AudioEngine(Settings.MasterVolume);
+        OnAudioDeviceChanged();
+        _audio.DeviceChanged += () => Dispatcher.BeginInvoke(OnAudioDeviceChanged);
         RebuildAllSounds();
 
         _hook = new KeyboardHook
@@ -168,6 +170,7 @@ public partial class App : System.Windows.Application
     {
         if (Settings.Glow.Enabled == enabled) return;
         Settings.Glow.Enabled = enabled;
+        Settings.StoreToActiveDevice();
         ApplyGlowSettings();
         SettingsStore.Save(Settings);
 
@@ -306,7 +309,39 @@ public partial class App : System.Windows.Application
     public void SetMasterVolume(double volume)
     {
         Settings.MasterVolume = volume;
+        Settings.StoreToActiveDevice();
         if (_audio != null) _audio.MasterVolume = (float)volume;
+    }
+
+    /// <summary>
+    /// The output device changed (or was lost): swap in that device's profile and apply
+    /// the live values everywhere. Runs on the UI thread.
+    /// </summary>
+    private void OnAudioDeviceChanged()
+    {
+        Settings.ActivateDevice(_audio?.DeviceId, _audio?.DeviceName);
+
+        if (_audio != null) _audio.MasterVolume = (float)Settings.MasterVolume;
+        UpdateTrayMuteState(Settings.Muted);
+        ApplyGlowSettings();
+        _settingsWindow?.RefreshDeviceState();
+        SettingsStore.Save(Settings);
+    }
+
+    public void ForgetDevice(string id)
+    {
+        Settings.ForgetDevice(id);
+        SettingsStore.Save(Settings);
+        _settingsWindow?.RefreshDeviceState();
+    }
+
+    private void UpdateTrayMuteState(bool muted)
+    {
+        if (_tray != null && _activeIcon != null && _mutedIcon != null)
+        {
+            _tray.Icon = muted ? _mutedIcon : _activeIcon;
+            _tray.Text = muted ? "KeyTones (muted)" : "KeyTones";
+        }
     }
 
     public void SetTripleTapMute(bool enabled)
@@ -327,6 +362,7 @@ public partial class App : System.Windows.Application
     {
         if (Settings.Muted == muted) return;
         Settings.Muted = muted;
+        Settings.StoreToActiveDevice();
         SettingsStore.Save(Settings);
 
         _audio?.Play(ToneSynth.RenderBlip(rising: !muted));
@@ -335,11 +371,7 @@ public partial class App : System.Windows.Application
         // UI updates on the dispatcher to be safe.
         Dispatcher.Invoke(() =>
         {
-            if (_tray != null && _activeIcon != null && _mutedIcon != null)
-            {
-                _tray.Icon = muted ? _mutedIcon : _activeIcon;
-                _tray.Text = muted ? "KeyTones (muted)" : "KeyTones";
-            }
+            UpdateTrayMuteState(muted);
             _settingsWindow?.RefreshMuteState();
         });
     }

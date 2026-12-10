@@ -45,6 +45,11 @@ This is an unofficial, unaffiliated personal utility, not a port of the original
   tray menu. Rules silence both sound and glow but leave the Caps Lock options
   alone. Apps are matched by executable name, and some Microsoft Store apps run
   inside `ApplicationFrameHost.exe`, so they show up under that name.
+- **Per-device settings**: volume and visual feedback are remembered for each sound
+  output device and switch automatically (for example, quieter on laptop speakers,
+  louder on headphones, glow only on speakers). Mute is global and applies to every
+  device. KeyTones follows the Windows default output device and recovers when a
+  device is unplugged. The Settings tab lists the known devices.
 - **Triple-tap mute** — tap Ctrl three times quickly to toggle all sounds,
   with a rising/falling blip as confirmation.
 - **Tame the Caps Lock key** — three modes: Normal, Disabled (the key does

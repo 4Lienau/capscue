@@ -101,6 +101,7 @@
             <Grid.RowDefinitions>
                 <RowDefinition Height="Auto"/>
                 <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
                 <RowDefinition Height="*"/>
                 <RowDefinition Height="Auto"/>
             </Grid.RowDefinitions>
@@ -149,7 +150,12 @@
                             ValueChanged="OnMasterVolumeChanged"/>
             </Grid>
 
-            <Grid Grid.Row="1">
+            <TextBlock x:Name="DeviceCaption" Grid.Row="1" FontSize="11.5" Foreground="#6E6E73"
+                       HorizontalAlignment="Right" MaxWidth="380" TextTrimming="CharacterEllipsis"
+                       Margin="0,-2,6,6"
+                       ToolTip="Volume and visual feedback are remembered separately for each sound output device. Mute applies to all of them."/>
+
+            <Grid Grid.Row="2">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="128"/>
                     <ColumnDefinition Width="176"/>
@@ -165,7 +171,7 @@
                 <Border Grid.Column="4" Style="{StaticResource HeaderCell}" Height="30"><TextBlock Style="{StaticResource HeaderText}" Text="DAMP"/></Border>
                 <Border Grid.Column="5" Style="{StaticResource HeaderCell}" Height="30"><TextBlock Style="{StaticResource HeaderText}" Text="VOLUME"/></Border>
             </Grid>
-            <ScrollViewer Grid.Row="2" VerticalScrollBarVisibility="Auto">
+            <ScrollViewer Grid.Row="3" VerticalScrollBarVisibility="Auto">
             <ItemsControl x:Name="GroupsList" IsTabStop="False">
                 <ItemsControl.ItemTemplate>
                     <DataTemplate>
@@ -235,7 +241,7 @@
                 </ItemsControl.ItemTemplate>
             </ItemsControl>
             </ScrollViewer>
-            <Grid Grid.Row="3" Margin="0,10,2,0">
+            <Grid Grid.Row="4" Margin="0,10,2,0">
                 <StackPanel Orientation="Horizontal" HorizontalAlignment="Left">
                     <Border Background="#E9E9E9" CornerRadius="8" Height="32" VerticalAlignment="Center">
                         <StackPanel Orientation="Horizontal">
@@ -323,8 +329,9 @@
                             </Border>
                             <StackPanel Grid.Column="1" Margin="12,0,12,0" VerticalAlignment="Center">
                                 <TextBlock Style="{StaticResource CardTitle}" Text="Visual Feedback"/>
-                                <TextBlock Style="{StaticResource CardDescription}"
-                                           Text="Pulse a soft glow at the screen edge on every keystroke. Works independently of mute."/>
+                                <TextBlock x:Name="GlowDeviceHint" Style="{StaticResource CardDescription}"
+                                           TextWrapping="NoWrap" TextTrimming="CharacterEllipsis"
+                                           Text="Pulse a soft glow at the screen edge on every keystroke."/>
                             </StackPanel>
                             <CheckBox x:Name="GlowBox" Grid.Column="2" Style="{StaticResource Switch}"
                                       VerticalAlignment="Center" AutomationProperties.Name="Show visual feedback"
@@ -664,6 +671,52 @@
                     <CheckBox x:Name="StartupBox" Style="{StaticResource Switch}"
                               Content="Start with Windows"
                               Checked="OnStartupChanged" Unchecked="OnStartupChanged"/>
+                </StackPanel>
+            </Border>
+
+            <Border Style="{StaticResource Card}" Margin="0,10,0,0">
+                <StackPanel>
+                    <TextBlock Style="{StaticResource CardTitle}" Text="Sound output devices"/>
+                    <TextBlock Style="{StaticResource CardDescription}" Margin="0,2,0,8"
+                               Text="Volume and visual feedback are remembered for each output device and switch automatically. Mute applies to all."/>
+                    <ItemsControl x:Name="DeviceList" IsTabStop="False">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Border BorderBrush="#E5E5E5" BorderThickness="0,1,0,0" Height="36">
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="Auto"/>
+                                            <ColumnDefinition Width="Auto"/>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="Auto"/>
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock Text="{Binding Name}" ToolTip="{Binding Name}" FontSize="13"
+                                                   VerticalAlignment="Center" MaxWidth="360"
+                                                   TextTrimming="CharacterEllipsis"/>
+                                        <Border Grid.Column="1" Background="#E3ECFD" CornerRadius="9" Padding="8,1"
+                                                Margin="8,0,0,0" VerticalAlignment="Center"
+                                                Visibility="{Binding ActiveVisibility}">
+                                            <TextBlock Text="Active" FontSize="11.5" Foreground="#2F7BF6"/>
+                                        </Border>
+                                        <StackPanel Grid.Column="3" Orientation="Horizontal" VerticalAlignment="Center">
+                                            <TextBlock Text="{Binding VolumeText}" FontSize="12.5" Foreground="#6E6E73"
+                                                       VerticalAlignment="Center" Margin="0,0,12,0"/>
+                                            <TextBlock Style="{StaticResource Glyph}" FontSize="14" Text="&#xE767;"
+                                                       Margin="0,0,12,0"/>
+                                            <TextBlock Style="{StaticResource Glyph}" FontSize="14" Text="&#xE706;"
+                                                       Opacity="{Binding GlowOpacity}" Margin="0,0,4,0"/>
+                                            <Button Style="{StaticResource FlatButton}" Content="Forget" Margin="8,0,0,0"
+                                                    ToolTip="Forget this device's settings"
+                                                    Visibility="{Binding ForgetVisibility}"
+                                                    Click="OnForgetDeviceClicked"/>
+                                        </StackPanel>
+                                    </Grid>
+                                </Border>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                    <TextBlock x:Name="DeviceListEmpty" Style="{StaticResource CardDescription}"
+                               Text="No devices seen yet." Visibility="Collapsed"/>
                 </StackPanel>
             </Border>
         </StackPanel>
