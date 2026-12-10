@@ -44,7 +44,7 @@ public sealed class GlowOverlay : Window
     private readonly Canvas _canvas = new();
     private readonly Dictionary<KeyGroup, Band> _bands = new();
     private GlowSettings _settings = new();
-    private IReadOnlyDictionary<KeyGroup, GroupSettings> _groups = new Dictionary<KeyGroup, GroupSettings>();
+    private IReadOnlyDictionary<KeyGroup, GlowShape> _shapes = new Dictionary<KeyGroup, GlowShape>();
     private IntPtr _hwnd;
     private (int X, int Y, int W, int H)? _lastRect;
     private long _lastTopmostAssert;
@@ -108,17 +108,17 @@ public sealed class GlowOverlay : Window
         base.OnClosed(e);
     }
 
-    public void Configure(GlowSettings settings, IReadOnlyDictionary<KeyGroup, GroupSettings> groups)
+    public void Configure(GlowSettings settings, IReadOnlyDictionary<KeyGroup, GlowShape> shapes)
     {
         _settings = settings;
-        _groups = groups;
+        _shapes = shapes;
 
         foreach (var (group, band) in _bands)
         {
-            groups.TryGetValue(group, out var gs);
+            shapes.TryGetValue(group, out var gs);
 
             // A color that does not parse keeps the previous one.
-            if (gs != null && TryParseColor(gs.GlowColor, out var color) && color != band.Color)
+            if (gs != null && TryParseColor(gs.Color, out var color) && color != band.Color)
             {
                 band.Color = color;
                 band.Stops[0].Color = WithAlpha(color, 230);
@@ -128,9 +128,9 @@ public sealed class GlowOverlay : Window
             }
 
             ApplyGradientDirection(band);
-            band.Rect.OpacityMask = (gs?.GlowWidth ?? 100) < 99.5 ? CreateSoftEnds() : null;
+            band.Rect.OpacityMask = (gs?.Width ?? 100) < 99.5 ? CreateSoftEnds() : null;
 
-            var fade = new DoubleAnimation(1.0, 0.0, TimeSpan.FromMilliseconds(gs?.GlowFadeMs ?? 400))
+            var fade = new DoubleAnimation(1.0, 0.0, TimeSpan.FromMilliseconds(gs?.FadeMs ?? 400))
             {
                 EasingFunction = new QuadraticEase { EasingMode = EasingMode.EaseOut },
             };
@@ -238,8 +238,8 @@ public sealed class GlowOverlay : Window
     private double MaxGlowHeight()
     {
         double max = 10;
-        foreach (var gs in _groups.Values)
-            max = Math.Max(max, gs.GlowHeight ?? 120);
+        foreach (var gs in _shapes.Values)
+            max = Math.Max(max, gs.Height);
         return max;
     }
 
@@ -277,10 +277,10 @@ public sealed class GlowOverlay : Window
     {
         foreach (var (group, band) in _bands)
         {
-            _groups.TryGetValue(group, out var gs);
-            double h = Math.Min(gs?.GlowHeight ?? 120, tDip);
-            double len = (gs?.GlowWidth ?? 100) / 100 * edgeLenDip;
-            double offset = (edgeLenDip - len) / 2 * (1 + (gs?.GlowPosition ?? 0));
+            _shapes.TryGetValue(group, out var gs);
+            double h = Math.Min(gs?.Height ?? 120, tDip);
+            double len = (gs?.Width ?? 100) / 100 * edgeLenDip;
+            double offset = (edgeLenDip - len) / 2 * (1 + (gs?.Position ?? 0));
 
             double left, top, width, height;
             switch (_settings.Edge)

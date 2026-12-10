@@ -1,9 +1,17 @@
+using System.Collections.ObjectModel;
 using System.Windows;
 using System.Windows.Interop;
 using System.Windows.Threading;
 using WinForms = System.Windows.Forms;
 
 namespace KeyTonesWin;
+
+/// <summary>One entry in a row's sound picker.</summary>
+public class SoundChoice
+{
+    public string Id { get; set; } = "";
+    public string Name { get; set; } = "";
+}
 
 public partial class MainWindow : Window
 {
@@ -12,8 +20,14 @@ public partial class MainWindow : Window
     private GroupViewModel[] _groups = Array.Empty<GroupViewModel>();
     private readonly DispatcherTimer _playAllTimer;
     private int _playAllIndex;
+    private readonly DispatcherTimer _playAllGlowTimer;
+    private int _playAllGlowIndex;
 
     private sealed record DisplayItem(string Label, string Value);
+    private sealed record PresetItem(string Id, string Name);
+
+    /// <summary>Built-in sounds, imported files, and the import action; shared by every row's picker.</summary>
+    public ObservableCollection<SoundChoice> SoundChoices { get; } = new();
 
     private sealed class WindowOwner : WinForms.IWin32Window
     {
@@ -24,6 +38,7 @@ public partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
+        Icon = TrayIconRenderer.CreateImageSource(48, muted: false);
 
         _saveTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(800) };
         _saveTimer.Tick += (_, _) =>
@@ -44,6 +59,18 @@ public partial class MainWindow : Window
             App.Current.PlayPreview(_groups[_playAllIndex].Group);
         };
 
+        _playAllGlowTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(260) };
+        _playAllGlowTimer.Tick += (_, _) =>
+        {
+            _playAllGlowIndex++;
+            if (_playAllGlowIndex >= _groups.Length)
+            {
+                _playAllGlowTimer.Stop();
+                return;
+            }
+            App.Current.PreviewGlow(_groups[_playAllGlowIndex].Group);
+        };
+
         var settings = App.Current.Settings;
         MuteBox.IsChecked = settings.Muted;
         TripleTapBox.IsChecked = settings.TripleTapMute;
@@ -61,16 +88,314 @@ public partial class MainWindow : Window
             CreateVm(KeyGroup.Modifier, "MODIFIER", "Modifier keys (Shift, Ctrl, Alt, Win, Caps)"),
             CreateVm(KeyGroup.Other, "OTHER KEYS", "Other keys (numbers, punctuation, Enter…)"),
         };
+        foreach (var vm in _groups) vm.ImportRequested += OnImportRequested;
         GroupsList.ItemsSource = _groups;
         GlowList.ItemsSource = _groups;
+        RefreshPresets();
+        RefreshGlowPresets();
         RefreshApps();
         Activated += (_, _) => UpdateExcludeButton();
 
         _initializing = false;
     }
 
-    private GroupViewModel CreateVm(KeyGroup group, string name, string description) =>
-        new(group, name, description, App.Current.Settings.Groups[group], ScheduleSave);
+    private GroupViewModel CreateVm(KeyGroup group, string name, string description)
+    {
+        var preset = App.Current.Settings.ActivePreset;
+        var glow = App.Current.Settings.ActiveGlowPreset;
+        return new(group, name, description,
+            preset.Voices[group], FactoryVoice(preset, group),
+            glow.Shapes[group], FactoryGlow(glow, group), ScheduleSave);
+    }
+
+    // User presets have no original to return to, so they get no factory shape.
+    private static GlowShape? FactoryGlow(GlowPreset preset, KeyGroup group) =>
+        preset.IsFactory
+            ? GlowPresets.Factory().FirstOrDefault(p => p.Id == preset.Id)?.Shapes.GetValueOrDefault(group)
+            : null;
+
+    /// <summary>Re-reads the glow presets into the preset bar and every row. Never saves or applies anything.</summary>
+    public void RefreshGlowPresets()
+    {
+        bool wasInitializing = _initializing;
+        _initializing = true;
+
+        var settings = App.Current.Settings;
+        var active = settings.ActiveGlowPreset;
+
+        var items = settings.GlowPresets.Select(p => new PresetItem(p.Id, p.Name)).ToList();
+        if (GlowPresetCombo.ItemsSource is not List<PresetItem> current || !current.SequenceEqual(items))
+            GlowPresetCombo.ItemsSource = items;
+        GlowPresetCombo.SelectedValue = active.Id;
+
+        foreach (var vm in _groups)
+            vm.SetGlow(active.Shapes[vm.Group], FactoryGlow(active, vm.Group));
+
+        RemoveGlowPresetButton.IsEnabled = !active.IsFactory;
+        RenameGlowPresetButton.IsEnabled = !active.IsFactory;
+        RecallGlowButton.IsEnabled = active.IsFactory;
+
+        _initializing = wasInitializing;
+    }
+
+    // User presets have no original to return to, so they get no factory voice.
+    private static VoiceSettings? FactoryVoice(SoundPreset preset, KeyGroup group) =>
+        preset.IsFactory
+            ? SoundPresets.Factory().FirstOrDefault(p => p.Id == preset.Id)?.Voices.GetValueOrDefault(group)
+            : null;
+
+    /// <summary>Re-reads the presets into the preset bar and every row. Never saves anything.</summary>
+    public void RefreshPresets()
+    {
+        bool wasInitializing = _initializing;
+        _initializing = true;
+
+        var settings = App.Current.Settings;
+        var active = settings.ActivePreset;
+
+        var items = settings.Presets.Select(p => new PresetItem(p.Id, p.Name)).ToList();
+        if (PresetCombo.ItemsSource is not List<PresetItem> current || !current.SequenceEqual(items))
+            PresetCombo.ItemsSource = items;
+        PresetCombo.SelectedValue = active.Id;
+
+        // Choices first: a row can only select a sound that is already in the list.
+        RefreshSoundChoices();
+        foreach (var vm in _groups)
+            vm.SetVoice(active.Voices[vm.Group], FactoryVoice(active, vm.Group));
+
+        RemovePresetButton.IsEnabled = !active.IsFactory;
+        RenamePresetButton.IsEnabled = !active.IsFactory;
+        RecallSoundButton.IsEnabled = active.IsFactory;
+
+        _initializing = wasInitializing;
+    }
+
+    /// <summary>Rebuilds the sound picker list: built-ins, imported files, missing files, then the import action.</summary>
+    public void RefreshSoundChoices()
+    {
+        var choices = new List<SoundChoice>();
+        foreach (var (id, name) in ToneSynth.BuiltInVoices)
+            choices.Add(new SoundChoice { Id = id, Name = name });
+
+        foreach (var id in App.Current.Samples.List())
+            choices.Add(new SoundChoice { Id = id, Name = SampleLibrary.DisplayName(id) });
+
+        // A preset can name a file that is no longer in the folder; keep it visible rather than blank.
+        foreach (var voice in App.Current.Settings.ActivePreset.Voices.Values)
+        {
+            if (voice.Sound.StartsWith(VoiceSettings.ImportPrefix, StringComparison.Ordinal) &&
+                choices.All(c => c.Id != voice.Sound))
+                choices.Add(new SoundChoice { Id = voice.Sound, Name = $"{SampleLibrary.DisplayName(voice.Sound)} (missing)" });
+        }
+        choices.Add(new SoundChoice { Id = GroupViewModel.ImportAction, Name = "Import sound file..." });
+
+        // Reconcile in place instead of clearing. A picker whose selected item is
+        // removed and added back goes blank, because WPF does not re-apply a bound
+        // SelectedValue that has not changed.
+        bool wasInitializing = _initializing;
+        _initializing = true;
+        for (int i = SoundChoices.Count - 1; i >= 0; i--)
+        {
+            var existing = SoundChoices[i];
+            if (!choices.Any(c => c.Id == existing.Id && c.Name == existing.Name))
+                SoundChoices.RemoveAt(i);
+        }
+        for (int i = 0; i < choices.Count; i++)
+        {
+            if (i < SoundChoices.Count && SoundChoices[i].Id == choices[i].Id) continue;
+            SoundChoices.Insert(i, choices[i]);
+        }
+        while (SoundChoices.Count > choices.Count)
+            SoundChoices.RemoveAt(SoundChoices.Count - 1);
+        _initializing = wasInitializing;
+    }
+
+    private void OnPresetSelectionChanged(object sender, System.Windows.Controls.SelectionChangedEventArgs e)
+    {
+        if (_initializing || PresetCombo.SelectedValue is not string id) return;
+        App.Current.SelectPreset(id);
+    }
+
+    private void OnPrevPresetClicked(object sender, RoutedEventArgs e) => App.Current.SelectAdjacentPreset(-1);
+
+    private void OnNextPresetClicked(object sender, RoutedEventArgs e) => App.Current.SelectAdjacentPreset(1);
+
+    private void OnAddPresetClicked(object sender, RoutedEventArgs e) => App.Current.DuplicateActivePreset();
+
+    private void OnRemovePresetClicked(object sender, RoutedEventArgs e)
+    {
+        var preset = App.Current.Settings.ActivePreset;
+        if (preset.IsFactory) return;
+        if (System.Windows.MessageBox.Show(this, $"Delete the preset \"{preset.Name}\"?", "KeyTones",
+                MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes) return;
+        App.Current.DeleteActivePreset();
+    }
+
+    private void OnRenamePresetClicked(object sender, RoutedEventArgs e)
+    {
+        var preset = App.Current.Settings.ActivePreset;
+        if (preset.IsFactory) return;
+        var dialog = new RenameDialog(preset.Name) { Owner = this };
+        if (dialog.ShowDialog() != true) return;
+        if (!App.Current.RenameActivePreset(dialog.Value))
+            System.Windows.MessageBox.Show(this, "That name is empty, too long, or already in use.", "KeyTones",
+                MessageBoxButton.OK, MessageBoxImage.Information);
+    }
+
+    private void OnGlowPresetSelectionChanged(object sender, System.Windows.Controls.SelectionChangedEventArgs e)
+    {
+        if (_initializing || GlowPresetCombo.SelectedValue is not string id) return;
+        App.Current.SelectGlowPreset(id);
+    }
+
+    private void OnPrevGlowPresetClicked(object sender, RoutedEventArgs e) => App.Current.SelectAdjacentGlowPreset(-1);
+
+    private void OnNextGlowPresetClicked(object sender, RoutedEventArgs e) => App.Current.SelectAdjacentGlowPreset(1);
+
+    private void OnAddGlowPresetClicked(object sender, RoutedEventArgs e) => App.Current.DuplicateActiveGlowPreset();
+
+    private void OnRemoveGlowPresetClicked(object sender, RoutedEventArgs e)
+    {
+        var preset = App.Current.Settings.ActiveGlowPreset;
+        if (preset.IsFactory) return;
+        if (System.Windows.MessageBox.Show(this, $"Delete the preset \"{preset.Name}\"?", "KeyTones",
+                MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes) return;
+        App.Current.DeleteActiveGlowPreset();
+    }
+
+    private void OnRenameGlowPresetClicked(object sender, RoutedEventArgs e)
+    {
+        var preset = App.Current.Settings.ActiveGlowPreset;
+        if (preset.IsFactory) return;
+        var dialog = new RenameDialog(preset.Name) { Owner = this };
+        if (dialog.ShowDialog() != true) return;
+        if (!App.Current.RenameActiveGlowPreset(dialog.Value))
+            System.Windows.MessageBox.Show(this, "That name is empty, too long, or already in use.", "KeyTones",
+                MessageBoxButton.OK, MessageBoxImage.Information);
+    }
+
+    private void OnPlayAllGlowClicked(object sender, RoutedEventArgs e)
+    {
+        _playAllGlowTimer.Stop();
+        _playAllGlowIndex = 0;
+        if (_groups.Length == 0) return;
+        App.Current.PreviewGlow(_groups[0].Group);
+        _playAllGlowTimer.Start();
+    }
+
+    private void OnImportRequested(GroupViewModel vm)
+    {
+        // Let the picker finish its own selection change before a modal dialog opens.
+        Dispatcher.BeginInvoke(() =>
+        {
+            var dialog = new Microsoft.Win32.OpenFileDialog
+            {
+                Filter = "Audio files|*.wav;*.mp3;*.aiff;*.aif;*.flac;*.m4a;*.wma",
+            };
+            if (dialog.ShowDialog(this) == true)
+                ImportInto(vm, dialog.FileName);
+        });
+    }
+
+    private void OnSoundCellDrop(object sender, System.Windows.DragEventArgs e)
+    {
+        if (!e.Data.GetDataPresent(System.Windows.DataFormats.FileDrop)) return;
+        if (e.Data.GetData(System.Windows.DataFormats.FileDrop) is string[] { Length: > 0 } files &&
+            (sender as FrameworkElement)?.DataContext is GroupViewModel vm)
+        {
+            ImportInto(vm, files[0]);
+            e.Handled = true;
+        }
+    }
+
+    private void ImportInto(GroupViewModel vm, string path)
+    {
+        var id = App.Current.ImportSound(path, out var error);
+        if (id == null)
+        {
+            System.Windows.MessageBox.Show(this, error ?? "This file could not be imported.", "KeyTones",
+                MessageBoxButton.OK, MessageBoxImage.Warning);
+            return;
+        }
+        RefreshSoundChoices();
+        vm.Sound = id;
+        App.Current.PlayPreview(vm.Group);
+    }
+
+    private void OnSoundPicked(object sender, System.Windows.Controls.SelectionChangedEventArgs e)
+    {
+        if (_initializing || e.AddedItems.Count == 0) return;
+        // Picking the import entry, or the picker snapping back from it, is not a sound change.
+        if (e.AddedItems.OfType<SoundChoice>().Any(c => c.Id == GroupViewModel.ImportAction) ||
+            e.RemovedItems.OfType<SoundChoice>().Any(c => c.Id == GroupViewModel.ImportAction)) return;
+        if ((sender as FrameworkElement)?.DataContext is GroupViewModel vm)
+            Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.Background,
+                () => App.Current.PlayPreview(vm.Group));
+    }
+
+    /// <summary>A small modal prompt for a preset name.</summary>
+    private sealed class RenameDialog : Window
+    {
+        private readonly System.Windows.Controls.TextBox _box;
+
+        public RenameDialog(string current)
+        {
+            Title = "Rename preset";
+            Width = 360;
+            SizeToContent = SizeToContent.Height;
+            ResizeMode = ResizeMode.NoResize;
+            ShowInTaskbar = false;
+            WindowStartupLocation = WindowStartupLocation.CenterOwner;
+            Background = System.Windows.Media.Brushes.White;
+            FontFamily = new System.Windows.Media.FontFamily("Segoe UI");
+            FontSize = 13.5;
+
+            _box = new System.Windows.Controls.TextBox
+            {
+                Text = current,
+                BorderThickness = new Thickness(0),
+                Background = System.Windows.Media.Brushes.Transparent,
+                VerticalContentAlignment = VerticalAlignment.Center,
+            };
+            var field = new System.Windows.Controls.Border
+            {
+                Background = (System.Windows.Media.Brush)System.Windows.Application.Current.FindResource("PillBrush"),
+                CornerRadius = new CornerRadius(8),
+                Padding = new Thickness(10, 6, 10, 6),
+                Child = _box,
+            };
+
+            var flat = (Style)System.Windows.Application.Current.FindResource("FlatButton");
+            var ok = new System.Windows.Controls.Button
+            {
+                Content = "OK", Style = flat, IsDefault = true, MinWidth = 76, Margin = new Thickness(0, 0, 8, 0),
+            };
+            ok.Click += (_, _) => DialogResult = true;
+            var cancel = new System.Windows.Controls.Button
+            {
+                Content = "Cancel", Style = flat, IsCancel = true, MinWidth = 76,
+            };
+            var buttons = new System.Windows.Controls.StackPanel
+            {
+                Orientation = System.Windows.Controls.Orientation.Horizontal,
+                HorizontalAlignment = System.Windows.HorizontalAlignment.Right,
+                Margin = new Thickness(0, 14, 0, 0),
+                Children = { ok, cancel },
+            };
+            var root = new System.Windows.Controls.StackPanel { Margin = new Thickness(18) };
+            root.Children.Add(field);
+            root.Children.Add(buttons);
+            Content = root;
+
+            Loaded += (_, _) =>
+            {
+                _box.Focus();
+                _box.SelectAll();
+            };
+        }
+
+        public string Value => _box.Text;
+    }
 
     private void LoadGlowControls()
     {
@@ -256,19 +581,20 @@ public partial class MainWindow : Window
 
     private void OnRecallSoundClicked(object sender, RoutedEventArgs e)
     {
-        if (System.Windows.MessageBox.Show("Reset every sound knob to its default?", "KeyTones",
+        var preset = App.Current.Settings.ActivePreset;
+        if (!preset.IsFactory) return;
+        if (System.Windows.MessageBox.Show(this, $"Reset \"{preset.Name}\" to its original sounds?", "KeyTones",
                 MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes) return;
-        App.Current.RecallSoundDefaults();
-        foreach (var vm in _groups) vm.Refresh();
+        App.Current.RecallActivePresetDefaults();
     }
 
     private void OnRecallGlowClicked(object sender, RoutedEventArgs e)
     {
-        if (System.Windows.MessageBox.Show("Reset the glow settings and colors to their defaults?", "KeyTones",
+        var preset = App.Current.Settings.ActiveGlowPreset;
+        if (!preset.IsFactory) return;
+        if (System.Windows.MessageBox.Show(this, $"Reset \"{preset.Name}\" to its original look?", "KeyTones",
                 MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes) return;
-        App.Current.RecallGlowDefaults();
-        LoadGlowControls();
-        foreach (var vm in _groups) vm.Refresh();
+        App.Current.RecallActiveGlowPresetDefaults();
     }
 
     private void OnGlowRowClicked(object sender, RoutedEventArgs e)

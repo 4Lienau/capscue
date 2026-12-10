@@ -10,13 +10,12 @@ public partial class App : System.Windows.Application
     private KeyboardHook? _hook;
     private AudioEngine? _audio;
     private WinForms.NotifyIcon? _tray;
-    private WinForms.ToolStripMenuItem? _muteMenuItem;
+    private TrayMenu? _trayMenu;
     private Icon? _activeIcon;
     private Icon? _mutedIcon;
     private MainWindow? _settingsWindow;
     private readonly List<GlowOverlay> _glows = new();
     private readonly ForegroundAppTracker _appTracker = new();
-    private WinForms.ToolStripMenuItem? _glowMenuItem;
 
     private readonly Dictionary<KeyGroup, float[]> _sounds = new();
 
@@ -62,17 +61,16 @@ public partial class App : System.Windows.Application
 
     private void OnKeyPressed(KeyGroup group)
     {
-        if (!Settings.Groups.TryGetValue(group, out var gs)) return;
-
         // Per-app rules silence both sound and glow, but never apply to this app's own window.
         var app = _appTracker.Current();
         if (!_appTracker.IsSelf && !Settings.Apps.IsActiveFor(app?.Exe)) return;
 
         // Sound and glow are independent: the glow ignores mute and the sound toggle.
-        if (!Settings.Muted && gs.Volume > 0 && _sounds.TryGetValue(group, out var buffer))
+        if (!Settings.Muted && Settings.ActivePreset.Voices.TryGetValue(group, out var voice) && voice.Volume > 0 &&
+            _sounds.TryGetValue(group, out var buffer))
             _audio?.Play(buffer);
 
-        if (Settings.Glow.Enabled && gs.GlowEnabled == true)
+        if (Settings.Glow.Enabled && Settings.ActiveGlowPreset.Shapes[group].Enabled)
         {
             // Keep the hook callback fast: do the window work after it returns.
             Dispatcher.BeginInvoke(() => PulseAll(group));
@@ -157,7 +155,7 @@ public partial class App : System.Windows.Application
         }
 
         foreach (var glow in _glows)
-            glow.Configure(Settings.Glow, Settings.Groups);
+            glow.Configure(Settings.Glow, Settings.ActiveGlowPreset.Shapes);
     }
 
     private void CloseGlows()
@@ -173,43 +171,99 @@ public partial class App : System.Windows.Application
         ApplyGlowSettings();
         SettingsStore.Save(Settings);
 
-        if (_glowMenuItem != null) _glowMenuItem.Checked = enabled;
         _settingsWindow?.RefreshGlowState();
     }
 
-    public void RecallSoundDefaults()
+    public SampleLibrary Samples { get; } = new(SampleLibrary.DefaultFolder);
+
+    public string? ImportSound(string path, out string? error) => Samples.Import(path, out error);
+
+    public void SelectPreset(string id)
     {
-        var defaults = AppSettings.DefaultGroups();
-        foreach (var (group, gs) in Settings.Groups)
-        {
-            var d = defaults[group];
-            gs.Pitch = d.Pitch;
-            gs.LengthMs = d.LengthMs;
-            gs.Damping = d.Damping;
-            gs.Volume = d.Volume;
-        }
-        RebuildAllSounds();
-        SettingsStore.Save(Settings);
+        if (Settings.Presets.All(p => p.Id != id)) return;
+        Settings.ActivePresetId = id;
+        PresetsChanged();
     }
 
-    public void RecallGlowDefaults()
+    public void SelectAdjacentPreset(int delta)
     {
-        var fresh = new GlowSettings();
-        Settings.Glow.Edge = fresh.Edge;
-        Settings.Glow.Display = fresh.Display;
+        Settings.SelectAdjacentPreset(delta);
+        PresetsChanged();
+    }
 
-        var defaults = AppSettings.DefaultGroups();
-        foreach (var (group, gs) in Settings.Groups)
-        {
-            gs.GlowEnabled = defaults[group].GlowEnabled;
-            gs.GlowColor = defaults[group].GlowColor;
-            gs.GlowFadeMs = defaults[group].GlowFadeMs;
-            gs.GlowHeight = defaults[group].GlowHeight;
-            gs.GlowWidth = defaults[group].GlowWidth;
-            gs.GlowPosition = defaults[group].GlowPosition;
-        }
+    public void DuplicateActivePreset()
+    {
+        Settings.DuplicateActivePreset();
+        PresetsChanged();
+    }
+
+    public bool RenameActivePreset(string name)
+    {
+        if (!Settings.RenameActivePreset(name)) return false;
+        PresetsChanged();
+        return true;
+    }
+
+    public void DeleteActivePreset()
+    {
+        if (Settings.DeleteActivePreset()) PresetsChanged();
+    }
+
+    public void RecallActivePresetDefaults()
+    {
+        if (Settings.RecallActivePresetDefaults()) PresetsChanged();
+    }
+
+    // Every preset operation changes which voices are live, so re-render, save and let the window follow.
+    private void PresetsChanged()
+    {
+        RebuildAllSounds();
+        SettingsStore.Save(Settings);
+        _settingsWindow?.RefreshPresets();
+    }
+
+    public void SelectGlowPreset(string id)
+    {
+        if (Settings.GlowPresets.All(p => p.Id != id)) return;
+        Settings.ActiveGlowPresetId = id;
+        GlowPresetsChanged();
+    }
+
+    public void SelectAdjacentGlowPreset(int delta)
+    {
+        Settings.SelectAdjacentGlowPreset(delta);
+        GlowPresetsChanged();
+    }
+
+    public void DuplicateActiveGlowPreset()
+    {
+        Settings.DuplicateActiveGlowPreset();
+        GlowPresetsChanged();
+    }
+
+    public bool RenameActiveGlowPreset(string name)
+    {
+        if (!Settings.RenameActiveGlowPreset(name)) return false;
+        GlowPresetsChanged();
+        return true;
+    }
+
+    public void DeleteActiveGlowPreset()
+    {
+        if (Settings.DeleteActiveGlowPreset()) GlowPresetsChanged();
+    }
+
+    public void RecallActiveGlowPresetDefaults()
+    {
+        if (Settings.RecallActiveGlowPresetDefaults()) GlowPresetsChanged();
+    }
+
+    // Every glow preset operation changes which shapes are live, so re-apply them, save and let the window follow.
+    private void GlowPresetsChanged()
+    {
         ApplyGlowSettings();
         SettingsStore.Save(Settings);
+        _settingsWindow?.RefreshGlowPresets();
     }
 
     /// <summary>Pulse a group's color regardless of its own glow flag, so color edits are visible.</summary>
@@ -221,13 +275,21 @@ public partial class App : System.Windows.Application
 
     public void RebuildSound(KeyGroup group)
     {
-        var gs = Settings.Groups[group];
-        _sounds[group] = ToneSynth.Render(gs.Pitch, gs.LengthMs, gs.Damping, gs.Volume);
+        if (!Settings.ActivePreset.Voices.TryGetValue(group, out var voice)) return;
+
+        float[]? sample = voice.Sound.StartsWith(VoiceSettings.ImportPrefix, StringComparison.Ordinal)
+            ? Samples.Load(voice.Sound)
+            : null;
+        _sounds[group] = sample != null
+            ? ToneSynth.RenderSample(sample, voice.Semitones, voice.LengthMs, voice.Damping, voice.Volume)
+            // An imported file that has gone missing falls back to the plain tone.
+            : ToneSynth.Render(voice.Sound.StartsWith(VoiceSettings.ImportPrefix, StringComparison.Ordinal) ? "tone" : voice.Sound,
+                voice.Semitones, voice.LengthMs, voice.Damping, voice.Volume);
     }
 
     public void RebuildAllSounds()
     {
-        foreach (var group in Settings.Groups.Keys)
+        foreach (var group in Settings.ActivePreset.Voices.Keys)
             RebuildSound(group);
     }
 
@@ -237,7 +299,7 @@ public partial class App : System.Windows.Application
             _audio?.Play(buffer);
 
         // Mirror what typing would do for this group.
-        if (Settings.Groups.TryGetValue(group, out var gs) && gs.GlowEnabled == true)
+        if (Settings.ActiveGlowPreset.Shapes[group].Enabled)
             PreviewGlow(group);
     }
 
@@ -278,95 +340,46 @@ public partial class App : System.Windows.Application
                 _tray.Icon = muted ? _mutedIcon : _activeIcon;
                 _tray.Text = muted ? "KeyTones (muted)" : "KeyTones";
             }
-            if (_muteMenuItem != null) _muteMenuItem.Checked = muted;
             _settingsWindow?.RefreshMuteState();
         });
     }
 
     private void CreateTrayIcon()
     {
-        _activeIcon = CreateIcon(muted: false);
-        _mutedIcon = CreateIcon(muted: true);
+        int iconSize = WinForms.SystemInformation.SmallIconSize.Width;
+        _activeIcon = TrayIconRenderer.CreateIcon(iconSize, muted: false);
+        _mutedIcon = TrayIconRenderer.CreateIcon(iconSize, muted: true);
 
-        var menu = new WinForms.ContextMenuStrip();
-
-        var settingsItem = new WinForms.ToolStripMenuItem("Settings…");
-        settingsItem.Click += (_, _) => ShowSettingsWindow();
-        menu.Items.Add(settingsItem);
-
-        menu.Items.Add(new WinForms.ToolStripSeparator());
-
-        _muteMenuItem = new WinForms.ToolStripMenuItem("Mute") { Checked = Settings.Muted };
-        _muteMenuItem.Click += (_, _) => SetMuted(!Settings.Muted);
-        menu.Items.Add(_muteMenuItem);
-
-        _glowMenuItem = new WinForms.ToolStripMenuItem("Visual feedback") { Checked = Settings.Glow.Enabled };
-        _glowMenuItem.Click += (_, _) => SetGlowEnabled(!Settings.Glow.Enabled);
-        menu.Items.Add(_glowMenuItem);
-
-        var appItem = new WinForms.ToolStripMenuItem("Exclude active app") { Enabled = false };
-        appItem.Click += (_, _) =>
+        _trayMenu = new TrayMenu();
+        _trayMenu.SettingsRequested += ShowSettingsWindow;
+        _trayMenu.MuteToggled += () => SetMuted(!Settings.Muted);
+        _trayMenu.GlowToggled += () => SetGlowEnabled(!Settings.Glow.Enabled);
+        _trayMenu.AppToggled += () =>
         {
             if (LastTypedApp is { } app) ToggleApp(app);
         };
-        menu.Items.Add(appItem);
-        menu.Opening += (_, _) =>
-        {
-            if (LastTypedApp is { } app)
-            {
-                appItem.Text = DescribeToggle(app);
-                appItem.Enabled = true;
-            }
-            else
-            {
-                appItem.Text = "Exclude active app";
-                appItem.Enabled = false;
-            }
-        };
-
-        var startupItem = new WinForms.ToolStripMenuItem("Start with Windows")
-        {
-            Checked = StartupManager.IsEnabled(),
-        };
-        startupItem.Click += (_, _) =>
-        {
-            StartupManager.SetEnabled(!startupItem.Checked);
-            startupItem.Checked = StartupManager.IsEnabled();
-        };
-        menu.Items.Add(startupItem);
-
-        menu.Items.Add(new WinForms.ToolStripSeparator());
-
-        var exitItem = new WinForms.ToolStripMenuItem("Exit");
-        exitItem.Click += (_, _) => ExitApplication();
-        menu.Items.Add(exitItem);
+        _trayMenu.StartupToggled += () => StartupManager.SetEnabled(!StartupManager.IsEnabled());
+        _trayMenu.ExitRequested += ExitApplication;
 
         _tray = new WinForms.NotifyIcon
         {
             Icon = Settings.Muted ? _mutedIcon : _activeIcon,
             Text = Settings.Muted ? "KeyTones (muted)" : "KeyTones",
             Visible = true,
-            ContextMenuStrip = menu,
         };
         _tray.MouseDoubleClick += (_, _) => ShowSettingsWindow();
-    }
-
-    private static Icon CreateIcon(bool muted)
-    {
-        using var bmp = new Bitmap(32, 32);
-        using var g = Graphics.FromImage(bmp);
-        g.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
-        var fill = muted ? Color.FromArgb(120, 120, 120) : Color.FromArgb(0, 122, 204);
-        using var brush = new SolidBrush(fill);
-        g.FillEllipse(brush, 1, 1, 30, 30);
-        using var font = new Font("Segoe UI", 16, System.Drawing.FontStyle.Bold, GraphicsUnit.Pixel);
-        var format = new StringFormat
+        _tray.MouseUp += (_, e) =>
         {
-            Alignment = StringAlignment.Center,
-            LineAlignment = StringAlignment.Center,
+            if (e.Button != WinForms.MouseButtons.Right) return;
+            var last = LastTypedApp;
+            _trayMenu.Update(
+                Settings.Muted,
+                Settings.Glow.Enabled,
+                last != null ? DescribeToggle(last) : "Exclude active app",
+                last != null,
+                StartupManager.IsEnabled());
+            _trayMenu.ShowAtCursor();
         };
-        g.DrawString("K", font, Brushes.White, new RectangleF(0, 0, 32, 32), format);
-        return Icon.FromHandle(bmp.GetHicon());
     }
 
     public void ShowSettingsWindow()
@@ -388,6 +401,9 @@ public partial class App : System.Windows.Application
         CloseGlows();
         if (_tray != null) _tray.Visible = false;
         _tray?.Dispose();
+        _trayMenu?.Close();
+        _activeIcon?.Dispose();
+        _mutedIcon?.Dispose();
         _hook?.Dispose();
         _audio?.Dispose();
         Shutdown();

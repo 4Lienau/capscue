@@ -11,13 +11,27 @@ This is an unofficial, unaffiliated personal utility, not a port of the original
 
 - **Per-group sounds** — uppercase letters ring noticeably brighter than lowercase,
   the space bar thumps low, modifiers tick softly.
+- **Sound presets**: six built-in presets (Classic, Clicky, Knock, Wood Block, Bells,
+  Bubbles) set all five groups at once. Duplicate a preset to make your own, then rename
+  or delete it. Previous and next buttons step through the list, and Recall Default
+  restores a built-in preset to its original sounds.
+- **Visual presets**: six built-in looks (Classic, Left and Right, Subtle, Neon,
+  Spotlight, Caps Alert) set the glow of all five groups at once. Duplicate a preset to
+  make your own, then rename or delete it. Previous and next buttons step through the
+  list, a preview button pulses each group in turn, and Recall Default restores a
+  built-in look. Edge and Screen are separate from presets.
+- **Sound picker**: each row picks one of six synthesized sounds (Tone, Click, Knock,
+  Wood block, Bell, Pop) or one of your own audio files, through "Import sound file..." or
+  by dragging a file onto the row. Imports are checked, copied to
+  `%APPDATA%\KeyTonesWin\sounds`, trimmed and level-matched, so every sound is equally
+  loud at the same Volume.
 - **Four knobs per group**: Pitch, Length, Damping, and Volume, as rotary knobs on a
-  mixer-style board. Drag up or down, use the mouse wheel or arrow keys, hold Shift
-  for fine steps, and double-click a knob to reset it. Click a row name to hear that
-  group. Turning Volume all the way down shows OFF and silences the group, and
-  "Recall Default" restores the stock sounds. Sounds are synthesized in-app (a damped
-  sine with a soft harmonic), so every combination of knobs works. The window has
-  Sound, Vision, Apps, and Settings tabs.
+  mixer-style board. Pitch is in semitones and snaps to whole steps. Drag up or down,
+  use the mouse wheel or arrow keys, hold Shift for fine adjustment, and double-click a
+  knob to reset it (built-in presets only). Click a row name to hear that group. Turning
+  Volume all the way down shows OFF and silences the group. Sounds are synthesized
+  in-app, so every combination of knobs works. The window has Sound, Vision, Apps, and
+  Settings tabs.
 - **Screen-edge glow**: a soft band pulses along one edge of the screen on every
   keystroke. Each key group has its own color (uppercase defaults to a different
   color, so a stuck Caps Lock is visible as well as audible), on/off switch,
@@ -39,7 +53,7 @@ This is an unofficial, unaffiliated personal utility, not a port of the original
   Non-normal modes also clear the caps state if it was already on. Applies
   while KeyTones is running; the key returns to normal on exit.
 - **Tray app** — lives in the system tray; double-click for settings,
-  right-click for mute / visual feedback / start-with-Windows / exit.
+  right-click for settings / mute / visual feedback / start-with-Windows / exit.
 - **Low latency** — a WASAPI output stream stays open and pre-rendered buffers are
   mixed into it, so the click lands with the keystroke. Overlapping keystrokes mix
   naturally instead of cutting each other off.
@@ -70,7 +84,6 @@ yourself.
 
 ## Not yet implemented (vs. the Mac original)
 
-- Importing custom sound files
 - Siri/Shortcuts equivalents (a global hotkey beyond triple-tap Ctrl)
 
 ## License

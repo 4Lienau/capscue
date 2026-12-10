@@ -33,6 +33,13 @@ public sealed class Knob : RangeBase
         nameof(TickCount), typeof(int), typeof(Knob),
         new FrameworkPropertyMetadata(11, FrameworkPropertyMetadataOptions.AffectsRender));
 
+    /// <summary>
+    /// 0 = continuous. Above 0, drags land on multiples of Snap (hold Shift to skip that),
+    /// and the wheel and arrow keys move by exactly Snap. Programmatic values are never rounded.
+    /// </summary>
+    public static readonly DependencyProperty SnapProperty = DependencyProperty.Register(
+        nameof(Snap), typeof(double), typeof(Knob), new FrameworkPropertyMetadata(0.0));
+
     private const double LabelStrip = 18;
     private const double SweepDegrees = 270;
     private const double StartDegrees = 225;
@@ -75,6 +82,12 @@ public sealed class Knob : RangeBase
     {
         get => (double)GetValue(DefaultValueProperty);
         set => SetValue(DefaultValueProperty, value);
+    }
+
+    public double Snap
+    {
+        get => (double)GetValue(SnapProperty);
+        set => SetValue(SnapProperty, value);
     }
 
     public int TickCount
@@ -210,7 +223,10 @@ public sealed class Knob : RangeBase
 
         double delta = _startY - e.GetPosition(this).Y;
         if (Keyboard.Modifiers.HasFlag(ModifierKeys.Shift)) delta /= 4;
-        SetClamped(_startValue + delta / DragRangePixels * (Maximum - Minimum));
+        double value = _startValue + delta / DragRangePixels * (Maximum - Minimum);
+        if (Snap > 0 && !Keyboard.Modifiers.HasFlag(ModifierKeys.Shift))
+            value = Math.Round(value / Snap) * Snap;
+        SetClamped(value);
     }
 
     protected override void OnMouseLeftButtonUp(MouseButtonEventArgs e)
@@ -227,7 +243,8 @@ public sealed class Knob : RangeBase
     {
         base.OnMouseWheel(e);
         double range = Maximum - Minimum;
-        double step = Keyboard.Modifiers.HasFlag(ModifierKeys.Shift) ? range / 200 : range / 50;
+        bool fine = Keyboard.Modifiers.HasFlag(ModifierKeys.Shift);
+        double step = Snap > 0 ? (fine ? Snap / 10 : Snap) : (fine ? range / 200 : range / 50);
         SetClamped(Value + Math.Sign(e.Delta) * step);
         e.Handled = true;
         Complete();
@@ -237,21 +254,24 @@ public sealed class Knob : RangeBase
     {
         base.OnKeyDown(e);
         double range = Maximum - Minimum;
+        bool snapped = Snap > 0;
+        double small = snapped ? (Keyboard.Modifiers.HasFlag(ModifierKeys.Shift) ? Snap / 10 : Snap) : range / 100;
+        double large = snapped ? Snap * 5 : range / 10;
         switch (e.Key)
         {
             case Key.Up:
             case Key.Right:
-                SetClamped(Value + range / 100);
+                SetClamped(Value + small);
                 break;
             case Key.Down:
             case Key.Left:
-                SetClamped(Value - range / 100);
+                SetClamped(Value - small);
                 break;
             case Key.PageUp:
-                SetClamped(Value + range / 10);
+                SetClamped(Value + large);
                 break;
             case Key.PageDown:
-                SetClamped(Value - range / 10);
+                SetClamped(Value - large);
                 break;
             case Key.Home:
                 SetClamped(Minimum);

@@ -67,43 +67,194 @@ public sealed class AppRules
     }
 }
 
+/// <summary>One key group's sound: which sound, and its four knobs.</summary>
+public sealed class VoiceSettings
+{
+    public const string ImportPrefix = "file:";
+    /// <summary>A built-in sound id (see ToneSynth.BuiltInVoices) or "file:" + file name of an imported sound.</summary>
+    public string Sound { get; set; } = "tone";
+    public double Semitones { get; set; }          // -30..30, 0 = the sound's natural pitch
+    public double LengthMs { get; set; } = 60;     // 20..400
+    public double Damping { get; set; } = 0.7;     // 0..1
+    public double Volume { get; set; } = 0.5;      // 0..1, 0 = OFF
+
+    public VoiceSettings Clone() => new()
+    {
+        Sound = Sound,
+        Semitones = Semitones,
+        LengthMs = LengthMs,
+        Damping = Damping,
+        Volume = Volume,
+    };
+}
+
+/// <summary>A named set of the five key groups' sound settings.</summary>
+public sealed class SoundPreset
+{
+    /// <summary>A factory id such as "classic", or a GUID string for user presets.</summary>
+    public string Id { get; set; } = "";
+    public string Name { get; set; } = "";
+    public Dictionary<KeyGroup, VoiceSettings> Voices { get; set; } = new();
+
+    [JsonIgnore]
+    public bool IsFactory => SoundPresets.IsFactoryId(Id);
+
+    /// <summary>Deep copy of the voices under a new id and name.</summary>
+    public SoundPreset Clone(string newId, string newName) => new()
+    {
+        Id = newId,
+        Name = newName,
+        Voices = Voices.ToDictionary(kv => kv.Key, kv => kv.Value.Clone()),
+    };
+}
+
+/// <summary>One key group's glow: whether it glows, and its color and shape.</summary>
+public sealed class GlowShape
+{
+    public bool Enabled { get; set; } = true;
+    /// <summary>Glow color as #RRGGBB.</summary>
+    public string Color { get; set; } = "#4DA3FF";
+    public double FadeMs { get; set; } = 400;      // 100..2000
+    /// <summary>Band thickness in device-independent pixels.</summary>
+    public double Height { get; set; } = 120;      // 10..400
+    /// <summary>Band length as a percentage of the edge length.</summary>
+    public double Width { get; set; } = 100;       // 5..100
+    /// <summary>-1 = far left/top, 0 = centered, 1 = far right/bottom.</summary>
+    public double Position { get; set; }           // -1..1
+
+    public GlowShape Clone() => new()
+    {
+        Enabled = Enabled,
+        Color = Color,
+        FadeMs = FadeMs,
+        Height = Height,
+        Width = Width,
+        Position = Position,
+    };
+}
+
+/// <summary>A named set of the five key groups' glow shapes.</summary>
+public sealed class GlowPreset
+{
+    /// <summary>A factory id such as "classic", or a GUID string for user presets.</summary>
+    public string Id { get; set; } = "";
+    public string Name { get; set; } = "";
+    public Dictionary<KeyGroup, GlowShape> Shapes { get; set; } = new();
+
+    [JsonIgnore]
+    public bool IsFactory => GlowPresets.IsFactoryId(Id);
+
+    /// <summary>Deep copy of the shapes under a new id and name.</summary>
+    public GlowPreset Clone(string newId, string newName) => new()
+    {
+        Id = newId,
+        Name = newName,
+        Shapes = Shapes.ToDictionary(kv => kv.Key, kv => kv.Value.Clone()),
+    };
+}
+
 public sealed class GroupSettings
 {
-    private bool _legacyDisabled;
+    // Migration from settings files written before sound presets existed, when the
+    // knobs lived on each group. These setters only record what the file held:
+    // "Volume" can appear before or after "Enabled" in the JSON, so the combined
+    // result is worked out later, in TakeLegacyVoice.
+    private double? _legacyPitch;
+    private double? _legacyLengthMs;
+    private double? _legacyDamping;
+    private double? _legacyVolume;
+    private bool? _legacyEnabled;
 
-    // Migration from settings files written before the per-group sound switch was
-    // replaced by "Volume at 0". Only record the flag here: "Volume" can appear later
-    // in the JSON and would overwrite a value set from this setter.
+    [JsonPropertyName("Pitch")]
+    public double LegacyPitch { set => _legacyPitch = value; }
+
+    [JsonPropertyName("LengthMs")]
+    public double LegacyLengthMs { set => _legacyLengthMs = value; }
+
+    [JsonPropertyName("Damping")]
+    public double LegacyDamping { set => _legacyDamping = value; }
+
+    [JsonPropertyName("Volume")]
+    public double LegacyVolume { set => _legacyVolume = value; }
+
     [JsonPropertyName("Enabled")]
-    public bool LegacyEnabled
+    public bool LegacyEnabled { set => _legacyEnabled = value; }
+
+    /// <summary>
+    /// The sound this group had in an old settings file, or null if the file had none.
+    /// Fires once: the captured fields are cleared.
+    /// </summary>
+    internal VoiceSettings? TakeLegacyVoice()
     {
-        set { if (!value) _legacyDisabled = true; }
+        if (_legacyPitch == null && _legacyLengthMs == null && _legacyDamping == null &&
+            _legacyVolume == null && _legacyEnabled == null)
+            return null;
+
+        var voice = new VoiceSettings { Sound = "tone" };
+        if (_legacyPitch is { } hz)
+            voice.Semitones = hz > 0 ? Math.Clamp(12 * Math.Log2(hz / 440.0), -30, 30) : -30;
+        if (_legacyLengthMs is { } length) voice.LengthMs = length;
+        if (_legacyDamping is { } damping) voice.Damping = damping;
+        if (_legacyVolume is { } volume) voice.Volume = volume;
+        if (_legacyEnabled == false) voice.Volume = 0;
+
+        _legacyPitch = _legacyLengthMs = _legacyDamping = _legacyVolume = null;
+        _legacyEnabled = null;
+        return voice;
     }
 
-    internal void ApplyLegacy()
+    // Migration from settings files written before glow presets existed, when the
+    // glow lived on each group. Same idea as above: record what the file held,
+    // and work out the result in TakeLegacyGlow.
+    private bool? _legacyGlowEnabled;
+    private string? _legacyGlowColor;
+    private double? _legacyGlowFadeMs;
+    private double? _legacyGlowHeight;
+    private double? _legacyGlowWidth;
+    private double? _legacyGlowPosition;
+
+    [JsonPropertyName("GlowEnabled")]
+    public bool? LegacyGlowEnabled { set => _legacyGlowEnabled = value; }
+
+    [JsonPropertyName("GlowColor")]
+    public string? LegacyGlowColor { set => _legacyGlowColor = value; }
+
+    [JsonPropertyName("GlowFadeMs")]
+    public double? LegacyGlowFadeMs { set => _legacyGlowFadeMs = value; }
+
+    [JsonPropertyName("GlowHeight")]
+    public double? LegacyGlowHeight { set => _legacyGlowHeight = value; }
+
+    [JsonPropertyName("GlowWidth")]
+    public double? LegacyGlowWidth { set => _legacyGlowWidth = value; }
+
+    [JsonPropertyName("GlowPosition")]
+    public double? LegacyGlowPosition { set => _legacyGlowPosition = value; }
+
+    /// <summary>
+    /// The glow this group had in an old settings file, built on a copy of fallback, or null
+    /// if the file had none. Fires once: the captured fields are cleared.
+    /// </summary>
+    internal GlowShape? TakeLegacyGlow(GlowShape fallback)
     {
-        if (!_legacyDisabled) return;
-        Volume = 0;
-        _legacyDisabled = false;
+        if (_legacyGlowEnabled == null && _legacyGlowColor == null && _legacyGlowFadeMs == null &&
+            _legacyGlowHeight == null && _legacyGlowWidth == null && _legacyGlowPosition == null)
+            return null;
+
+        var shape = fallback.Clone();
+        if (_legacyGlowEnabled is { } enabled) shape.Enabled = enabled;
+        // A color that does not parse keeps the fallback's color.
+        if (GlowOverlay.TryParseColor(_legacyGlowColor, out var color)) shape.Color = GlowOverlay.ToHex(color);
+        if (_legacyGlowFadeMs is { } fade) shape.FadeMs = fade;
+        if (_legacyGlowHeight is { } height) shape.Height = height;
+        if (_legacyGlowWidth is { } width) shape.Width = width;
+        if (_legacyGlowPosition is { } position) shape.Position = position;
+
+        _legacyGlowEnabled = null;
+        _legacyGlowColor = null;
+        _legacyGlowFadeMs = _legacyGlowHeight = _legacyGlowWidth = _legacyGlowPosition = null;
+        return shape;
     }
-
-    public double Pitch { get; set; } = 440;
-    public double LengthMs { get; set; } = 60;
-    public double Damping { get; set; } = 0.7;
-    public double Volume { get; set; } = 0.5;
-
-    // Nullable on purpose: null means "written before the glow feature existed",
-    // so EnsureAllGroups can fill in the default instead of guessing.
-    public bool? GlowEnabled { get; set; }
-    /// <summary>Glow color as #RRGGBB.</summary>
-    public string? GlowColor { get; set; }
-    public double? GlowFadeMs { get; set; }
-    /// <summary>Band thickness in device-independent pixels.</summary>
-    public double? GlowHeight { get; set; }
-    /// <summary>Band length as a percentage of the edge length.</summary>
-    public double? GlowWidth { get; set; }
-    /// <summary>-1 = far left/top, 0 = centered, 1 = far right/bottom.</summary>
-    public double? GlowPosition { get; set; }
 }
 
 public sealed class AppSettings
@@ -121,45 +272,359 @@ public sealed class AppSettings
     }
     public GlowSettings Glow { get; set; } = new();
     public AppRules Apps { get; set; } = new();
-    public Dictionary<KeyGroup, GroupSettings> Groups { get; set; } = DefaultGroups();
+    public List<SoundPreset> Presets { get; set; } = SoundPresets.Factory();
+    public string ActivePresetId { get; set; } = "classic";
+    public List<GlowPreset> GlowPresets { get; set; } = KeyTonesWin.GlowPresets.Factory();
+    public string ActiveGlowPresetId { get; set; } = "classic";
 
-    public static Dictionary<KeyGroup, GroupSettings> DefaultGroups() => new()
+    // Files from before presets kept sound and glow per key group under "Groups". Those
+    // are read once, migrated into presets by EnsureAllGroups, and never written back.
+    private Dictionary<KeyGroup, GroupSettings>? _legacyGroups;
+
+    // System.Text.Json skips a setter-only dictionary property, so this has a getter too. It
+    // always reads as null, which WhenWritingNull keeps out of the saved file.
+    [JsonPropertyName("Groups")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public Dictionary<KeyGroup, GroupSettings>? LegacyGroups
     {
-        // Each group gets a distinct register so mistakes are audible:
-        // uppercase is noticeably brighter and ringier than lowercase.
-        [KeyGroup.Lowercase] = new() { Pitch = 520, LengthMs = 60, Damping = 0.70, Volume = 0.50, GlowEnabled = true, GlowColor = "#4DA3FF", GlowFadeMs = 400, GlowHeight = 120, GlowWidth = 100, GlowPosition = 0 },
-        [KeyGroup.Uppercase] = new() { Pitch = 880, LengthMs = 95, Damping = 0.45, Volume = 0.70, GlowEnabled = true, GlowColor = "#FF6B3D", GlowFadeMs = 400, GlowHeight = 120, GlowWidth = 100, GlowPosition = 0 },
-        [KeyGroup.Space] = new() { Pitch = 260, LengthMs = 70, Damping = 0.75, Volume = 0.50, GlowEnabled = true, GlowColor = "#4DA3FF", GlowFadeMs = 400, GlowHeight = 120, GlowWidth = 100, GlowPosition = 0 },
-        [KeyGroup.Modifier] = new() { Pitch = 660, LengthMs = 45, Damping = 0.85, Volume = 0.40, GlowEnabled = false, GlowColor = "#B48CFF", GlowFadeMs = 400, GlowHeight = 120, GlowWidth = 100, GlowPosition = 0 },
-        [KeyGroup.Other] = new() { Pitch = 440, LengthMs = 55, Damping = 0.75, Volume = 0.45, GlowEnabled = true, GlowColor = "#4DA3FF", GlowFadeMs = 400, GlowHeight = 120, GlowWidth = 100, GlowPosition = 0 },
-    };
+        get => null;
+        set => _legacyGroups = value;
+    }
+
+    /// <summary>The preset whose id is ActivePresetId. Never null once EnsureAllGroups has run.</summary>
+    [JsonIgnore]
+    public SoundPreset ActivePreset =>
+        Presets.FirstOrDefault(p => p.Id == ActivePresetId)
+        ?? Presets.FirstOrDefault()
+        ?? (Presets = SoundPresets.Factory())[0];
+
+    /// <summary>The glow preset whose id is ActiveGlowPresetId. Never null once EnsureAllGroups has run.</summary>
+    [JsonIgnore]
+    public GlowPreset ActiveGlowPreset =>
+        GlowPresets.FirstOrDefault(p => p.Id == ActiveGlowPresetId)
+        ?? GlowPresets.FirstOrDefault()
+        ?? (GlowPresets = KeyTonesWin.GlowPresets.Factory())[0];
 
     /// <summary>
-    /// Fill in any groups missing from an older settings file, and any fields
-    /// (such as the glow options) that file predates.
+    /// Fill in anything an older settings file predates, move per-group sound and glow
+    /// from such a file into presets, and bring every preset into range.
     /// </summary>
     public void EnsureAllGroups()
     {
-        var defaults = DefaultGroups();
-        foreach (var (group, settings) in defaults)
-            Groups.TryAdd(group, settings);
-
-        foreach (var (group, settings) in defaults)
-        {
-            var loaded = Groups[group];
-            loaded.ApplyLegacy();
-            loaded.GlowEnabled ??= settings.GlowEnabled;
-            if (!GlowOverlay.TryParseColor(loaded.GlowColor, out _))
-                loaded.GlowColor = settings.GlowColor;
-            loaded.GlowFadeMs = Math.Clamp(loaded.GlowFadeMs ?? settings.GlowFadeMs!.Value, 100, 2000);
-            loaded.GlowHeight = Math.Clamp(loaded.GlowHeight ?? settings.GlowHeight!.Value, 10, 400);
-            loaded.GlowWidth = Math.Clamp(loaded.GlowWidth ?? settings.GlowWidth!.Value, 5, 100);
-            loaded.GlowPosition = Math.Clamp(loaded.GlowPosition ?? settings.GlowPosition!.Value, -1, 1);
-        }
-
         Glow ??= new();
         Apps ??= new();
         Apps.Normalize();
+
+        EnsurePresets();
+        EnsureGlowPresets();
+
+        // The legacy groups have been migrated; drop them so this only ever runs once.
+        _legacyGroups = null;
+    }
+
+    private const int MaxPresetNameLength = 40;
+
+    private void EnsurePresets()
+    {
+        var classic = SoundPresets.Factory().First(p => p.Id == "classic");
+
+        // Drop broken entries, then lay out the factory presets first, in factory order.
+        Presets ??= new();
+        var seen = new HashSet<string>();
+        var kept = new List<SoundPreset>();
+        foreach (var preset in Presets)
+        {
+            if (preset == null || string.IsNullOrWhiteSpace(preset.Id) || !seen.Add(preset.Id)) continue;
+            kept.Add(preset);
+        }
+        var ordered = new List<SoundPreset>();
+        foreach (var factory in SoundPresets.Factory())
+            ordered.Add(kept.FirstOrDefault(p => p.Id == factory.Id) ?? factory);
+        ordered.AddRange(kept.Where(p => !SoundPresets.IsFactoryId(p.Id)));
+        Presets = ordered;
+
+        // Files from before presets: the per-group knobs become a user preset, unless they
+        // are just the old defaults, in which case Classic already sounds the same.
+        var legacy = new Dictionary<KeyGroup, VoiceSettings>();
+        foreach (var (group, settings) in _legacyGroups ?? new())
+        {
+            if (settings == null) continue;
+            var voice = settings.TakeLegacyVoice();
+            if (voice != null) legacy[group] = voice;
+        }
+        if (legacy.Count > 0)
+        {
+            var migrated = new SoundPreset { Id = Guid.NewGuid().ToString(), Name = "My sounds" };
+            bool differs = false;
+            foreach (var group in classic.Voices.Keys)
+            {
+                var voice = legacy.TryGetValue(group, out var v) ? v : classic.Voices[group].Clone();
+                NormalizeVoice(voice);
+                var reference = classic.Voices[group];
+                if (Math.Abs(voice.Semitones - reference.Semitones) > 0.25 ||
+                    Math.Abs(voice.LengthMs - reference.LengthMs) > 0.5 ||
+                    Math.Abs(voice.Damping - reference.Damping) > 0.005 ||
+                    Math.Abs(voice.Volume - reference.Volume) > 0.005)
+                    differs = true;
+                migrated.Voices[group] = voice;
+            }
+            if (differs)
+            {
+                Presets.Add(migrated);
+                ActivePresetId = migrated.Id;
+            }
+            else
+            {
+                ActivePresetId = "classic";
+            }
+        }
+
+        foreach (var preset in Presets)
+        {
+            preset.Voices ??= new();
+            foreach (var group in classic.Voices.Keys)
+            {
+                if (!preset.Voices.TryGetValue(group, out var voice) || voice == null)
+                    preset.Voices[group] = voice = classic.Voices[group].Clone();
+                NormalizeVoice(voice);
+            }
+            if (!preset.IsFactory && string.IsNullOrWhiteSpace(preset.Name))
+                preset.Name = "Untitled";
+        }
+
+        if (!Presets.Any(p => p.Id == ActivePresetId))
+            ActivePresetId = "classic";
+    }
+
+    private static void NormalizeVoice(VoiceSettings voice)
+    {
+        voice.Semitones = Math.Clamp(voice.Semitones, -30, 30);
+        voice.LengthMs = Math.Clamp(voice.LengthMs, 20, 400);
+        voice.Damping = Math.Clamp(voice.Damping, 0, 1);
+        voice.Volume = Math.Clamp(voice.Volume, 0, 1);
+        if (string.IsNullOrEmpty(voice.Sound) ||
+            !(ToneSynth.IsBuiltIn(voice.Sound) || voice.Sound.StartsWith(VoiceSettings.ImportPrefix, StringComparison.Ordinal)))
+            voice.Sound = "tone";
+    }
+
+    private void EnsureGlowPresets()
+    {
+        var classic = KeyTonesWin.GlowPresets.Factory().First(p => p.Id == "classic");
+
+        // Drop broken entries, then lay out the factory presets first, in factory order.
+        GlowPresets ??= new();
+        var seen = new HashSet<string>();
+        var kept = new List<GlowPreset>();
+        foreach (var preset in GlowPresets)
+        {
+            if (preset == null || string.IsNullOrWhiteSpace(preset.Id) || !seen.Add(preset.Id)) continue;
+            kept.Add(preset);
+        }
+        var ordered = new List<GlowPreset>();
+        foreach (var factory in KeyTonesWin.GlowPresets.Factory())
+            ordered.Add(kept.FirstOrDefault(p => p.Id == factory.Id) ?? factory);
+        ordered.AddRange(kept.Where(p => !KeyTonesWin.GlowPresets.IsFactoryId(p.Id)));
+        GlowPresets = ordered;
+
+        // Files from before glow presets: the per-group glow becomes a user preset, unless it
+        // is just the old defaults, in which case Classic already looks the same.
+        var legacy = new Dictionary<KeyGroup, GlowShape>();
+        foreach (var (group, settings) in _legacyGroups ?? new())
+        {
+            if (settings == null || !classic.Shapes.TryGetValue(group, out var reference)) continue;
+            var shape = settings.TakeLegacyGlow(reference);
+            if (shape != null) legacy[group] = shape;
+        }
+        if (legacy.Count > 0)
+        {
+            var migrated = new GlowPreset { Id = Guid.NewGuid().ToString(), Name = "My glow" };
+            bool differs = false;
+            foreach (var group in classic.Shapes.Keys)
+            {
+                var reference = classic.Shapes[group];
+                var shape = legacy.TryGetValue(group, out var v) ? v : reference.Clone();
+                NormalizeShape(shape, reference);
+                if (shape.Enabled != reference.Enabled ||
+                    !string.Equals(shape.Color, reference.Color, StringComparison.OrdinalIgnoreCase) ||
+                    Math.Abs(shape.FadeMs - reference.FadeMs) > 0.5 ||
+                    Math.Abs(shape.Height - reference.Height) > 0.5 ||
+                    Math.Abs(shape.Width - reference.Width) > 0.5 ||
+                    Math.Abs(shape.Position - reference.Position) > 0.005)
+                    differs = true;
+                migrated.Shapes[group] = shape;
+            }
+            if (differs)
+            {
+                GlowPresets.Add(migrated);
+                ActiveGlowPresetId = migrated.Id;
+            }
+            else
+            {
+                ActiveGlowPresetId = "classic";
+            }
+        }
+
+        foreach (var preset in GlowPresets)
+        {
+            preset.Shapes ??= new();
+            foreach (var group in classic.Shapes.Keys)
+            {
+                if (!preset.Shapes.TryGetValue(group, out var shape) || shape == null)
+                    preset.Shapes[group] = shape = classic.Shapes[group].Clone();
+                NormalizeShape(shape, classic.Shapes[group]);
+            }
+            if (!preset.IsFactory && string.IsNullOrWhiteSpace(preset.Name))
+                preset.Name = "Untitled";
+        }
+
+        if (!GlowPresets.Any(p => p.Id == ActiveGlowPresetId))
+            ActiveGlowPresetId = "classic";
+    }
+
+    private static void NormalizeShape(GlowShape shape, GlowShape fallback)
+    {
+        if (!GlowOverlay.TryParseColor(shape.Color, out _))
+            shape.Color = fallback.Color;
+        shape.FadeMs = Math.Clamp(shape.FadeMs, 100, 2000);
+        shape.Height = Math.Clamp(shape.Height, 10, 400);
+        shape.Width = Math.Clamp(shape.Width, 5, 100);
+        shape.Position = Math.Clamp(shape.Position, -1, 1);
+    }
+
+    // The sound and glow preset operations differ only in which list they work on,
+    // so the rules that must stay identical live here.
+
+    private static int AdjacentIndex(int count, int index, int delta) =>
+        ((index + delta) % count + count) % count;
+
+    /// <summary>"{name} copy", then "{name} copy 2", "{name} copy 3"... until no preset uses it.</summary>
+    private static string UniqueCopyName(string name, Func<string, bool> inUse)
+    {
+        string baseName = $"{name} copy";
+        string result = baseName;
+        for (int n = 2; inUse(result); n++)
+            result = $"{baseName} {n}";
+        return result;
+    }
+
+    /// <summary>Trims the name and checks it: not empty, at most 40 characters, and not used by another preset (ignoring case).</summary>
+    private static bool TryCleanName(string? name, Func<string, bool> usedByOther, out string clean)
+    {
+        clean = (name ?? "").Trim();
+        if (clean.Length == 0 || clean.Length > MaxPresetNameLength) return false;
+        return !usedByOther(clean);
+    }
+
+    private static bool SameName(string a, string b) => string.Equals(a, b, StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>Moves the active preset by delta in list order, wrapping at both ends.</summary>
+    public SoundPreset SelectAdjacentPreset(int delta)
+    {
+        int count = Presets.Count;
+        int index = Math.Max(0, Presets.IndexOf(ActivePreset));
+        var target = Presets[AdjacentIndex(count, index, delta)];
+        ActivePresetId = target.Id;
+        return target;
+    }
+
+    /// <summary>Copies the active preset as a new user preset and makes it active.</summary>
+    public SoundPreset DuplicateActivePreset()
+    {
+        var source = ActivePreset;
+        string name = UniqueCopyName(source.Name, n => Presets.Any(p => SameName(p.Name, n)));
+
+        var copy = source.Clone(Guid.NewGuid().ToString(), name);
+        Presets.Add(copy);
+        ActivePresetId = copy.Id;
+        return copy;
+    }
+
+    /// <summary>Renames the active user preset. False when it is built in or the name is not acceptable.</summary>
+    public bool RenameActivePreset(string name)
+    {
+        var preset = ActivePreset;
+        if (preset.IsFactory) return false;
+        if (!TryCleanName(name, n => Presets.Any(p => p != preset && SameName(p.Name, n)), out var clean))
+            return false;
+        preset.Name = clean;
+        return true;
+    }
+
+    /// <summary>Deletes the active user preset; the one before it in the list becomes active.</summary>
+    public bool DeleteActivePreset()
+    {
+        var preset = ActivePreset;
+        if (preset.IsFactory) return false;
+        int index = Presets.IndexOf(preset);
+        Presets.RemoveAt(index);
+        ActivePresetId = Presets[Math.Max(0, index - 1)].Id;
+        return true;
+    }
+
+    /// <summary>Restores the active built-in preset to its original sounds.</summary>
+    public bool RecallActivePresetDefaults()
+    {
+        var preset = ActivePreset;
+        if (!preset.IsFactory) return false;
+        var fresh = SoundPresets.Factory().FirstOrDefault(p => p.Id == preset.Id);
+        if (fresh == null) return false;
+        preset.Voices = fresh.Voices;
+        return true;
+    }
+
+    /// <summary>Moves the active glow preset by delta in list order, wrapping at both ends.</summary>
+    public GlowPreset SelectAdjacentGlowPreset(int delta)
+    {
+        int count = GlowPresets.Count;
+        int index = Math.Max(0, GlowPresets.IndexOf(ActiveGlowPreset));
+        var target = GlowPresets[AdjacentIndex(count, index, delta)];
+        ActiveGlowPresetId = target.Id;
+        return target;
+    }
+
+    /// <summary>Copies the active glow preset as a new user preset and makes it active.</summary>
+    public GlowPreset DuplicateActiveGlowPreset()
+    {
+        var source = ActiveGlowPreset;
+        string name = UniqueCopyName(source.Name, n => GlowPresets.Any(p => SameName(p.Name, n)));
+
+        var copy = source.Clone(Guid.NewGuid().ToString(), name);
+        GlowPresets.Add(copy);
+        ActiveGlowPresetId = copy.Id;
+        return copy;
+    }
+
+    /// <summary>Renames the active user glow preset. False when it is built in or the name is not acceptable.</summary>
+    public bool RenameActiveGlowPreset(string name)
+    {
+        var preset = ActiveGlowPreset;
+        if (preset.IsFactory) return false;
+        if (!TryCleanName(name, n => GlowPresets.Any(p => p != preset && SameName(p.Name, n)), out var clean))
+            return false;
+        preset.Name = clean;
+        return true;
+    }
+
+    /// <summary>Deletes the active user glow preset; the one before it in the list becomes active.</summary>
+    public bool DeleteActiveGlowPreset()
+    {
+        var preset = ActiveGlowPreset;
+        if (preset.IsFactory) return false;
+        int index = GlowPresets.IndexOf(preset);
+        GlowPresets.RemoveAt(index);
+        ActiveGlowPresetId = GlowPresets[Math.Max(0, index - 1)].Id;
+        return true;
+    }
+
+    /// <summary>Restores the active built-in glow preset to its original look.</summary>
+    public bool RecallActiveGlowPresetDefaults()
+    {
+        var preset = ActiveGlowPreset;
+        if (!preset.IsFactory) return false;
+        var fresh = KeyTonesWin.GlowPresets.Factory().FirstOrDefault(p => p.Id == preset.Id);
+        if (fresh == null) return false;
+        preset.Shapes = fresh.Shapes;
+        return true;
     }
 }
 
