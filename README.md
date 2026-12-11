@@ -15,6 +15,7 @@ Caps Lock or an accidentally held Shift is obvious the moment it happens.
 
 [Download](https://github.com/4Lienau/capscue/releases/latest) ·
 [Features](#features) ·
+[Screenshots](#screenshots) ·
 [Privacy and security](#privacy-and-security) ·
 [Build from source](#build-from-source)
 
@@ -30,6 +31,11 @@ the keyboard.
 It is inspired by [KeyTones for Mac](https://www.subclassed.com/keytones/keyboard-sounds-and-effects.html).
 This is an unofficial, unaffiliated personal project and not a port of the original
 app's code.
+
+<p align="center">
+  <img src="Docs/soundboard.png" width="640"
+       alt="The CapsCue Sound tab in dark mode: one row per key group, each with a sound picker and Pitch, Length, Damp and Volume knobs">
+</p>
 
 ## Install
 
@@ -117,6 +123,12 @@ The download is about 160 MB because the .NET runtime is bundled into the single
   On first run CapsCue follows your Windows app theme.
 - **Tray app.** Double-click the tray icon for settings. Right-click for settings,
   mute, visual feedback, start with Windows, and exit.
+
+## Screenshots
+
+| Vision | Settings |
+|---|---|
+| <img src="Docs/vision.png" width="400" alt="The Vision tab in dark mode: screen and edge choices, and a glow color, fade-out, height, width and position for each key group"> | <img src="Docs/settings.png" width="400" alt="The Settings tab in dark mode: the light and dark toggle, triple-tap mute, shortcuts, Caps Lock mode and the list of sound output devices"> |
 
 ## Privacy and security
 
