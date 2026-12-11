@@ -560,7 +560,9 @@
                                    Text="CapsCue is active in every app except the ones below:"/>
                     </StackPanel>
                     <Border BorderBrush="{DynamicResource DividerBrush}" BorderThickness="0,1,0,0"/>
+                    <!-- A ListBox takes its text color from the system, not from the window, so set it. -->
                     <ListBox x:Name="AppList" BorderThickness="0" Background="Transparent"
+                             Foreground="{DynamicResource InkBrush}"
                              MinHeight="56" MaxHeight="264" SelectionMode="Single"
                              ScrollViewer.HorizontalScrollBarVisibility="Disabled"
                              SelectionChanged="OnAppSelectionChanged">
