@@ -148,25 +148,6 @@ Because the same hook mechanism is what keyloggers use, some corporate
 endpoint-protection tools flag unsigned apps that install one. If yours does, the source
 here is short enough to audit and build yourself.
 
-## Code signing policy
-
-Releases are not signed yet. CapsCue is applying for free code signing through the
-SignPath Foundation program for open source projects. This is the policy that signed
-releases will follow.
-
-Free code signing provided by [SignPath.io](https://about.signpath.io), certificate by
-[SignPath Foundation](https://signpath.org).
-
-- **Committers and reviewers:** [Chris Lienau](https://github.com/4Lienau)
-- **Approvers:** [Chris Lienau](https://github.com/4Lienau)
-
-Every release is built from this repository by GitHub Actions on GitHub-hosted runners,
-and each signing request is approved by hand before the signed file is published.
-
-**Privacy:** This program will not transfer any information to other networked systems
-unless specifically requested by the user or the person installing or operating it. See
-[Privacy and security](#privacy-and-security) for details.
-
 ## Build from source
 
 Install the [.NET 8 SDK](https://dotnet.microsoft.com/download/dotnet/8.0), then run:
