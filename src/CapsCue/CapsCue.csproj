@@ -10,7 +10,7 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <AssemblyName>CapsCue</AssemblyName>
     <RootNamespace>CapsCue</RootNamespace>
-    <Version>1.1.0</Version>
+    <Version>1.1.1</Version>
     <Product>CapsCue</Product>
     <Description>Distinct typing sounds per key group so you can hear mistakes as they happen.</Description>
   </PropertyGroup>
