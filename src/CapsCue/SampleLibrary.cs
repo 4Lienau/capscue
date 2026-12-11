@@ -2,7 +2,7 @@ using System.IO;
 using NAudio.Wave;
 using NAudio.Wave.SampleProviders;
 
-namespace KeyTonesWin;
+namespace CapsCue;
 
 /// <summary>
 /// The user's imported sounds: audio files copied into one folder, decoded on demand
@@ -27,7 +27,7 @@ public sealed class SampleLibrary
 
     public static string DefaultFolder => Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
-        "KeyTonesWin", "sounds");
+        "CapsCue", "sounds");
 
     public string Folder { get; }
 

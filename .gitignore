@@ -4,6 +4,6 @@ publish/
 *.user
 .vs/
 .idea/
-/KeyTonesWin.exe
+/*.exe
 .reticle/
 *.code-workspace

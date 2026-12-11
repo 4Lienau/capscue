@@ -4,7 +4,7 @@ using System.Windows.Interop;
 using System.Windows.Threading;
 using WinForms = System.Windows.Forms;
 
-namespace KeyTonesWin;
+namespace CapsCue;
 
 /// <summary>One entry in a row's sound picker.</summary>
 public class SoundChoice
@@ -299,7 +299,7 @@ public partial class MainWindow : Window
     {
         var preset = App.Current.Settings.ActivePreset;
         if (preset.IsFactory) return;
-        if (System.Windows.MessageBox.Show(this, $"Delete the preset \"{preset.Name}\"?", "KeyTones",
+        if (System.Windows.MessageBox.Show(this, $"Delete the preset \"{preset.Name}\"?", "CapsCue",
                 MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes) return;
         App.Current.DeleteActivePreset();
     }
@@ -311,7 +311,7 @@ public partial class MainWindow : Window
         var dialog = new RenameDialog(preset.Name) { Owner = this };
         if (dialog.ShowDialog() != true) return;
         if (!App.Current.RenameActivePreset(dialog.Value))
-            System.Windows.MessageBox.Show(this, "That name is empty, too long, or already in use.", "KeyTones",
+            System.Windows.MessageBox.Show(this, "That name is empty, too long, or already in use.", "CapsCue",
                 MessageBoxButton.OK, MessageBoxImage.Information);
     }
 
@@ -331,7 +331,7 @@ public partial class MainWindow : Window
     {
         var preset = App.Current.Settings.ActiveGlowPreset;
         if (preset.IsFactory) return;
-        if (System.Windows.MessageBox.Show(this, $"Delete the preset \"{preset.Name}\"?", "KeyTones",
+        if (System.Windows.MessageBox.Show(this, $"Delete the preset \"{preset.Name}\"?", "CapsCue",
                 MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes) return;
         App.Current.DeleteActiveGlowPreset();
     }
@@ -343,7 +343,7 @@ public partial class MainWindow : Window
         var dialog = new RenameDialog(preset.Name) { Owner = this };
         if (dialog.ShowDialog() != true) return;
         if (!App.Current.RenameActiveGlowPreset(dialog.Value))
-            System.Windows.MessageBox.Show(this, "That name is empty, too long, or already in use.", "KeyTones",
+            System.Windows.MessageBox.Show(this, "That name is empty, too long, or already in use.", "CapsCue",
                 MessageBoxButton.OK, MessageBoxImage.Information);
     }
 
@@ -386,7 +386,7 @@ public partial class MainWindow : Window
         var id = App.Current.ImportSound(path, out var error);
         if (id == null)
         {
-            System.Windows.MessageBox.Show(this, error ?? "This file could not be imported.", "KeyTones",
+            System.Windows.MessageBox.Show(this, error ?? "This file could not be imported.", "CapsCue",
                 MessageBoxButton.OK, MessageBoxImage.Warning);
             return;
         }
@@ -534,8 +534,8 @@ public partial class MainWindow : Window
         AppModeCombo.SelectedIndex = (int)rules.Mode;
         AppListTitle.Text = allowedOnly ? "Allowed Applications" : "Excluded Applications";
         AppListHint.Text = allowedOnly
-            ? "KeyTones is active only in the apps below:"
-            : "KeyTones is active in every app except the ones below:";
+            ? "CapsCue is active only in the apps below:"
+            : "CapsCue is active in every app except the ones below:";
 
         var items = rules.ActiveList.Select(a => new AppItem(a.Exe, a.Path, LoadIcon(a.Path))).ToList();
         AppList.ItemsSource = items;
@@ -663,7 +663,7 @@ public partial class MainWindow : Window
     {
         var preset = App.Current.Settings.ActivePreset;
         if (!preset.IsFactory) return;
-        if (System.Windows.MessageBox.Show(this, $"Reset \"{preset.Name}\" to its original sounds?", "KeyTones",
+        if (System.Windows.MessageBox.Show(this, $"Reset \"{preset.Name}\" to its original sounds?", "CapsCue",
                 MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes) return;
         App.Current.RecallActivePresetDefaults();
     }
@@ -672,7 +672,7 @@ public partial class MainWindow : Window
     {
         var preset = App.Current.Settings.ActiveGlowPreset;
         if (!preset.IsFactory) return;
-        if (System.Windows.MessageBox.Show(this, $"Reset \"{preset.Name}\" to its original look?", "KeyTones",
+        if (System.Windows.MessageBox.Show(this, $"Reset \"{preset.Name}\" to its original look?", "CapsCue",
                 MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes) return;
         App.Current.RecallActiveGlowPresetDefaults();
     }

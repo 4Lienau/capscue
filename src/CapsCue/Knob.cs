@@ -12,7 +12,7 @@ using KeyEventArgs = System.Windows.Input.KeyEventArgs;
 using MouseEventArgs = System.Windows.Input.MouseEventArgs;
 using Point = System.Windows.Point;
 
-namespace KeyTonesWin;
+namespace CapsCue;
 
 /// <summary>
 /// A rotary knob drawn entirely in OnRender. Drag up/down, scroll, or use the

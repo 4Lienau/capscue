@@ -9,7 +9,7 @@ using Color = System.Windows.Media.Color;
 using Point = System.Windows.Point;
 using WinForms = System.Windows.Forms;
 
-namespace KeyTonesWin;
+namespace CapsCue;
 
 /// <summary>
 /// A borderless, click-through, never-activating window pinned along one edge of a

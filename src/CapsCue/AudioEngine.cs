@@ -3,7 +3,7 @@ using NAudio.CoreAudioApi.Interfaces;
 using NAudio.Wave;
 using NAudio.Wave.SampleProviders;
 
-namespace KeyTonesWin;
+namespace CapsCue;
 
 /// <summary>
 /// Keeps a low-latency output stream open continuously and mixes pre-rendered

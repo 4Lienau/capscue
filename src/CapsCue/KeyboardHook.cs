@@ -1,6 +1,6 @@
 using System.Runtime.InteropServices;
 
-namespace KeyTonesWin;
+namespace CapsCue;
 
 public enum KeyGroup
 {

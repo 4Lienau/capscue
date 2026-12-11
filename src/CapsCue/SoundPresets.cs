@@ -1,4 +1,4 @@
-namespace KeyTonesWin;
+namespace CapsCue;
 
 /// <summary>The built-in sound presets that ship with the app.</summary>
 public static class SoundPresets

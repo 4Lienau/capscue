@@ -1,19 +1,19 @@
 <div align="center">
 
-# KeyTones for Windows
+# CapsCue
 
 **Hear what you type.**
 
 A small tray utility that plays a distinct sound for each kind of key, so a stuck
 Caps Lock or an accidentally held Shift is obvious the moment it happens.
 
-[![Build](https://github.com/4Lienau/keytones-win/actions/workflows/build.yml/badge.svg)](https://github.com/4Lienau/keytones-win/actions/workflows/build.yml)
-[![Release](https://img.shields.io/github/v/release/4Lienau/keytones-win)](https://github.com/4Lienau/keytones-win/releases/latest)
+[![Build](https://github.com/4Lienau/capscue/actions/workflows/build.yml/badge.svg)](https://github.com/4Lienau/capscue/actions/workflows/build.yml)
+[![Release](https://img.shields.io/github/v/release/4Lienau/capscue)](https://github.com/4Lienau/capscue/releases/latest)
 ![Platform](https://img.shields.io/badge/platform-Windows%2010%20%7C%2011-0078D4)
 ![.NET](https://img.shields.io/badge/.NET-8-512BD4)
 [![License](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 
-[Download](https://github.com/4Lienau/keytones-win/releases/latest) ·
+[Download](https://github.com/4Lienau/capscue/releases/latest) ·
 [Features](#features) ·
 [Privacy and security](#privacy-and-security) ·
 [Build from source](#build-from-source)
@@ -22,7 +22,7 @@ Caps Lock or an accidentally held Shift is obvious the moment it happens.
 
 ---
 
-KeyTones gives every keystroke a voice. Uppercase letters, lowercase letters, the space
+CapsCue gives every keystroke a voice. Uppercase letters, lowercase letters, the space
 bar, modifiers, and everything else each get their own synthesized sound and their own
 screen-edge glow, so you notice typing mistakes by ear and by eye without looking at
 the keyboard.
@@ -33,8 +33,8 @@ app's code.
 
 ## Install
 
-1. Download `KeyTonesWin.exe` from the [latest release](https://github.com/4Lienau/keytones-win/releases/latest).
-2. Run it. KeyTones appears in the system tray.
+1. Download `CapsCue.exe` from the [latest release](https://github.com/4Lienau/capscue/releases/latest).
+2. Run it. CapsCue appears in the system tray.
 3. Double-click the tray icon to open the settings window.
 
 There is no installer, no admin rights are needed, and no .NET install is required.
@@ -49,7 +49,7 @@ The download is about 160 MB because the .NET runtime is bundled into the single
 > next to the file on the release page:
 >
 > ```powershell
-> Get-FileHash .\KeyTonesWin.exe -Algorithm SHA256
+> Get-FileHash .\CapsCue.exe -Algorithm SHA256
 > ```
 >
 > If you would rather not run a downloaded binary, [build it from source](#build-from-source).
@@ -67,7 +67,7 @@ The download is about 160 MB because the .NET runtime is bundled into the single
 - **Sound picker.** Each row uses one of six synthesized sounds (Tone, Click, Knock,
   Wood block, Bell, Pop) or one of your own audio files (WAV, MP3, AIFF, FLAC, M4A or
   WMA). Use "Import sound file..." or drag a file onto the row. Imports are checked,
-  copied to `%APPDATA%\KeyTonesWin\sounds`, trimmed and level-matched, so every sound
+  copied to `%APPDATA%\CapsCue\sounds`, trimmed and level-matched, so every sound
   is equally loud at the same Volume.
 - **Four knobs per group.** Pitch, Length, Damping and Volume sit on a mixer-style
   board. Pitch is in semitones and snaps to whole steps. Drag up or down, use the mouse
@@ -94,7 +94,7 @@ The download is about 160 MB because the .NET runtime is bundled into the single
 
 ### Control
 
-- **Per-app rules.** Exclude specific apps, or switch to an allow-list so KeyTones only
+- **Per-app rules.** Exclude specific apps, or switch to an allow-list so CapsCue only
   works in the apps you pick. Manage the list on the Apps tab (choose from running apps
   or browse for an .exe), and toggle the app you are typing in from the tray menu.
   Rules silence both sound and glow but leave the Caps Lock options alone. Apps are
@@ -102,7 +102,7 @@ The download is about 160 MB because the .NET runtime is bundled into the single
   `ApplicationFrameHost.exe`, so they show up under that name.
 - **Per-device settings.** Volume and visual feedback are remembered for each sound
   output device and switch automatically: quieter on laptop speakers, louder on
-  headphones, glow only on speakers. Mute is global. KeyTones follows the Windows
+  headphones, glow only on speakers. Mute is global. CapsCue follows the Windows
   default output device and recovers when a device is unplugged.
 - **Triple-tap mute.** Tap Ctrl, Shift or Alt three times quickly to toggle all sounds,
   with a rising or falling blip as confirmation. Pick the key on the Settings tab. The
@@ -111,14 +111,14 @@ The download is about 160 MB because the .NET runtime is bundled into the single
   feedback. A combination already taken by another program is rejected.
 - **Caps Lock modes.** Normal, Disabled (the key does nothing), or Acts as a Shift key,
   where holding Caps Lock shifts exactly like Shift does. The non-normal modes also
-  clear the caps state if it was already on. This applies while KeyTones is running,
+  clear the caps state if it was already on. This applies while CapsCue is running,
   and the key returns to normal on exit.
 - **Tray app.** Double-click the tray icon for settings. Right-click for settings,
   mute, visual feedback, start with Windows, and exit.
 
 ## Privacy and security
 
-KeyTones uses a global low-level keyboard hook (`WH_KEYBOARD_LL`), the same Windows
+CapsCue uses a global low-level keyboard hook (`WH_KEYBOARD_LL`), the same Windows
 mechanism used by every keystroke-sound and hotkey utility. Here is exactly what it
 does with it:
 
@@ -126,7 +126,7 @@ does with it:
   other) and immediately discarded. **Nothing is logged, stored or transmitted.**
 - The app makes no network connections at all.
 - It runs as a normal user and never asks for admin rights.
-- It writes to two places only: `%APPDATA%\KeyTonesWin` (your settings and imported
+- It writes to two places only: `%APPDATA%\CapsCue` (your settings and imported
   sounds) and, if you turn on start with Windows, one value under the current user's
   `Run` registry key.
 
@@ -139,19 +139,19 @@ here is short enough to audit and build yourself.
 Install the [.NET 8 SDK](https://dotnet.microsoft.com/download/dotnet/8.0), then run:
 
 ```powershell
-dotnet publish src/KeyTones/KeyTones.csproj -c Release -r win-x64 --self-contained -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -o publish
+dotnet publish src/CapsCue/CapsCue.csproj -c Release -r win-x64 --self-contained -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -o publish
 ```
 
-The result is `publish\KeyTonesWin.exe`. Every push to `main` also runs this build in
-[GitHub Actions](https://github.com/4Lienau/keytones-win/actions) and attaches the
+The result is `publish\CapsCue.exe`. Every push to `main` also runs this build in
+[GitHub Actions](https://github.com/4Lienau/capscue/actions) and attaches the
 executable to the run as an artifact.
 
 ## Uninstall
 
 1. Right-click the tray icon and turn off start with Windows, if you enabled it.
 2. Choose Exit from the same menu.
-3. Delete `KeyTonesWin.exe`.
-4. Delete the `%APPDATA%\KeyTonesWin` folder to remove your settings and imported sounds.
+3. Delete `CapsCue.exe`.
+4. Delete the `%APPDATA%\CapsCue` folder to remove your settings and imported sounds.
 
 ## Differences from the Mac original
 

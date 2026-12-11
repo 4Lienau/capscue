@@ -3,7 +3,7 @@ using System.Globalization;
 using System.Runtime.CompilerServices;
 using System.Windows.Media;
 
-namespace KeyTonesWin;
+namespace CapsCue;
 
 /// <summary>
 /// Binds one key group's sound knobs and glow options to the settings UI. A sound

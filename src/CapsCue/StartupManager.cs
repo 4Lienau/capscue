@@ -1,12 +1,12 @@
 using Microsoft.Win32;
 
-namespace KeyTonesWin;
+namespace CapsCue;
 
 /// <summary>Manages the per-user "start with Windows" Run registry entry.</summary>
 public static class StartupManager
 {
     private const string RunKeyPath = @"Software\Microsoft\Windows\CurrentVersion\Run";
-    private const string ValueName = "KeyTonesWin";
+    private const string ValueName = "CapsCue";
 
     public static bool IsEnabled()
     {

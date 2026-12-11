@@ -1,7 +1,7 @@
 using System.Runtime.InteropServices;
 using System.Windows.Interop;
 
-namespace KeyTonesWin;
+namespace CapsCue;
 
 /// <summary>
 /// Registers system-wide hotkeys with RegisterHotKey on a message-only window.
@@ -32,7 +32,7 @@ public sealed class HotkeyManager : IDisposable
 
     public HotkeyManager()
     {
-        var parameters = new HwndSourceParameters("KeyTonesHotkeys")
+        var parameters = new HwndSourceParameters("CapsCueHotkeys")
         {
             ParentWindow = HWND_MESSAGE,
             Width = 0,

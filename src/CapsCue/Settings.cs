@@ -2,7 +2,7 @@ using System.IO;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 
-namespace KeyTonesWin;
+namespace CapsCue;
 
 public enum GlowEdge { Bottom, Top, Left, Right }
 
@@ -434,7 +434,7 @@ public sealed class AppSettings
     public AppRules Apps { get; set; } = new();
     public List<SoundPreset> Presets { get; set; } = SoundPresets.Factory();
     public string ActivePresetId { get; set; } = "classic";
-    public List<GlowPreset> GlowPresets { get; set; } = KeyTonesWin.GlowPresets.Factory();
+    public List<GlowPreset> GlowPresets { get; set; } = CapsCue.GlowPresets.Factory();
     public string ActiveGlowPresetId { get; set; } = "classic";
 
     // Files from before presets kept sound and glow per key group under "Groups". Those
@@ -463,7 +463,7 @@ public sealed class AppSettings
     public GlowPreset ActiveGlowPreset =>
         GlowPresets.FirstOrDefault(p => p.Id == ActiveGlowPresetId)
         ?? GlowPresets.FirstOrDefault()
-        ?? (GlowPresets = KeyTonesWin.GlowPresets.Factory())[0];
+        ?? (GlowPresets = CapsCue.GlowPresets.Factory())[0];
 
     /// <summary>
     /// Fill in anything an older settings file predates, move per-group sound and glow
@@ -591,7 +591,7 @@ public sealed class AppSettings
 
     private void EnsureGlowPresets()
     {
-        var classic = KeyTonesWin.GlowPresets.Factory().First(p => p.Id == "classic");
+        var classic = CapsCue.GlowPresets.Factory().First(p => p.Id == "classic");
 
         // Drop broken entries, then lay out the factory presets first, in factory order.
         GlowPresets ??= new();
@@ -603,9 +603,9 @@ public sealed class AppSettings
             kept.Add(preset);
         }
         var ordered = new List<GlowPreset>();
-        foreach (var factory in KeyTonesWin.GlowPresets.Factory())
+        foreach (var factory in CapsCue.GlowPresets.Factory())
             ordered.Add(kept.FirstOrDefault(p => p.Id == factory.Id) ?? factory);
-        ordered.AddRange(kept.Where(p => !KeyTonesWin.GlowPresets.IsFactoryId(p.Id)));
+        ordered.AddRange(kept.Where(p => !CapsCue.GlowPresets.IsFactoryId(p.Id)));
         GlowPresets = ordered;
 
         // Files from before glow presets: the per-group glow becomes a user preset, unless it
@@ -803,7 +803,7 @@ public sealed class AppSettings
     {
         var preset = ActiveGlowPreset;
         if (!preset.IsFactory) return false;
-        var fresh = KeyTonesWin.GlowPresets.Factory().FirstOrDefault(p => p.Id == preset.Id);
+        var fresh = CapsCue.GlowPresets.Factory().FirstOrDefault(p => p.Id == preset.Id);
         if (fresh == null) return false;
         preset.Shapes = fresh.Shapes;
         return true;
@@ -820,7 +820,7 @@ public static class SettingsStore
 
     public static string FilePath => Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
-        "KeyTonesWin", "settings.json");
+        "CapsCue", "settings.json");
 
     public static AppSettings Load()
     {

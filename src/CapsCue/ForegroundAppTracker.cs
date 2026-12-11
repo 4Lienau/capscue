@@ -1,7 +1,7 @@
 using System.Runtime.InteropServices;
 using System.Text;
 
-namespace KeyTonesWin;
+namespace CapsCue;
 
 /// <summary>
 /// Identifies the app that owns the foreground window. It reads only that process's

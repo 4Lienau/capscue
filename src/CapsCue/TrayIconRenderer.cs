@@ -5,7 +5,7 @@ using System.Runtime.InteropServices;
 using System.Windows.Media.Imaging;
 using DColor = System.Drawing.Color;
 
-namespace KeyTonesWin;
+namespace CapsCue;
 
 /// <summary>
 /// Draws the app icon: a small 3D keyboard keycap with a "K". The muted variant is a

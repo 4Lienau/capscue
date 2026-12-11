@@ -1,8 +1,8 @@
-<Window x:Class="KeyTonesWin.MainWindow"
+<Window x:Class="CapsCue.MainWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        xmlns:local="clr-namespace:KeyTonesWin"
-        Title="KeyTones"
+        xmlns:local="clr-namespace:CapsCue"
+        Title="CapsCue"
         Width="760"
         SizeToContent="Height"
         ResizeMode="CanMinimize"
@@ -540,7 +540,7 @@
                     <StackPanel Grid.Column="1" Margin="12,0,12,0" VerticalAlignment="Center">
                         <TextBlock Style="{StaticResource CardTitle}" Text="Allowed Apps"/>
                         <TextBlock Style="{StaticResource CardDescription}"
-                                   Text="Choose whether KeyTones works everywhere except the apps you exclude, or only in the apps you allow."/>
+                                   Text="Choose whether CapsCue works everywhere except the apps you exclude, or only in the apps you allow."/>
                     </StackPanel>
                     <ComboBox x:Name="AppModeCombo" Style="{StaticResource FieldCombo}" Grid.Column="2" Width="240" VerticalAlignment="Center"
                               SelectionChanged="OnAppModeChanged">
@@ -555,7 +555,7 @@
                     <StackPanel Margin="16,14,16,10">
                         <TextBlock x:Name="AppListTitle" Style="{StaticResource CardTitle}" Text="Excluded Applications"/>
                         <TextBlock x:Name="AppListHint" Style="{StaticResource CardDescription}"
-                                   Text="KeyTones is active in every app except the ones below:"/>
+                                   Text="CapsCue is active in every app except the ones below:"/>
                     </StackPanel>
                     <Border BorderBrush="#E5E5E5" BorderThickness="0,1,0,0"/>
                     <ListBox x:Name="AppList" BorderThickness="0" Background="Transparent"
@@ -647,7 +647,7 @@
                         <TextBlock Grid.Column="1" Style="{StaticResource Glyph}" Text="&#xE946;" Foreground="#6E6E73"
                                    Margin="16,0,8,0"/>
                         <TextBlock Grid.Column="2" Style="{StaticResource CardDescription}" VerticalAlignment="Center"
-                                   Text="Use the tray icon menu to quickly toggle KeyTones for the app you are typing in."/>
+                                   Text="Use the tray icon menu to quickly toggle CapsCue for the app you are typing in."/>
                     </Grid>
                 </StackPanel>
             </Border>

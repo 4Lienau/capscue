@@ -8,10 +8,10 @@
     <EnableWindowsTargeting>true</EnableWindowsTargeting>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
-    <AssemblyName>KeyTonesWin</AssemblyName>
-    <RootNamespace>KeyTonesWin</RootNamespace>
+    <AssemblyName>CapsCue</AssemblyName>
+    <RootNamespace>CapsCue</RootNamespace>
     <Version>1.0.0</Version>
-    <Product>KeyTones for Windows</Product>
+    <Product>CapsCue</Product>
     <Description>Distinct typing sounds per key group so you can hear mistakes as they happen.</Description>
   </PropertyGroup>
 

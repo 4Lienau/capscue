@@ -1,4 +1,4 @@
-namespace KeyTonesWin;
+namespace CapsCue;
 
 /// <summary>The built-in glow presets that ship with the app.</summary>
 public static class GlowPresets

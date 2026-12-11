@@ -6,7 +6,7 @@ using System.Windows.Media;
 using WpfBrush = System.Windows.Media.Brush;
 using WpfColor = System.Windows.Media.Color;
 
-namespace KeyTonesWin;
+namespace CapsCue;
 
 /// <summary>
 /// Shows a global shortcut and captures a new one. It never changes its own

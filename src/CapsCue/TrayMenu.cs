@@ -5,7 +5,7 @@ using System.Windows.Controls.Primitives;
 using System.Windows.Interop;
 using System.Windows.Media;
 
-namespace KeyTonesWin;
+namespace CapsCue;
 
 /// <summary>
 /// The tray icon's right-click menu: a WPF ContextMenu styled like the settings window.

@@ -2,7 +2,7 @@ using System.Drawing;
 using System.Windows;
 using WinForms = System.Windows.Forms;
 
-namespace KeyTonesWin;
+namespace CapsCue;
 
 public partial class App : System.Windows.Application
 {
@@ -37,12 +37,12 @@ public partial class App : System.Windows.Application
     {
         base.OnStartup(e);
 
-        _singleInstanceMutex = new Mutex(true, "KeyTonesWin_SingleInstance", out bool createdNew);
+        _singleInstanceMutex = new Mutex(true, "CapsCue_SingleInstance", out bool createdNew);
         if (!createdNew)
         {
             System.Windows.MessageBox.Show(
-                "KeyTones is already running — look for its icon in the system tray.",
-                "KeyTones", MessageBoxButton.OK, MessageBoxImage.Information);
+                "CapsCue is already running — look for its icon in the system tray.",
+                "CapsCue", MessageBoxButton.OK, MessageBoxImage.Information);
             Shutdown();
             return;
         }
@@ -359,7 +359,7 @@ public partial class App : System.Windows.Application
         if (_tray != null && _activeIcon != null && _mutedIcon != null)
         {
             _tray.Icon = muted ? _mutedIcon : _activeIcon;
-            _tray.Text = muted ? "KeyTones (muted)" : "KeyTones";
+            _tray.Text = muted ? "CapsCue (muted)" : "CapsCue";
         }
     }
 
@@ -472,7 +472,7 @@ public partial class App : System.Windows.Application
         _tray = new WinForms.NotifyIcon
         {
             Icon = Settings.Muted ? _mutedIcon : _activeIcon,
-            Text = Settings.Muted ? "KeyTones (muted)" : "KeyTones",
+            Text = Settings.Muted ? "CapsCue (muted)" : "CapsCue",
             Visible = true,
         };
         _tray.MouseDoubleClick += (_, _) => ShowSettingsWindow();

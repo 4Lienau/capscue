@@ -1,4 +1,4 @@
-namespace KeyTonesWin;
+namespace CapsCue;
 
 /// <summary>
 /// Renders short percussive sounds into mono float buffers: six synthesized

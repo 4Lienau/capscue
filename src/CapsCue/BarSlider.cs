@@ -11,7 +11,7 @@ using MouseEventArgs = System.Windows.Input.MouseEventArgs;
 using Pen = System.Windows.Media.Pen;
 using Point = System.Windows.Point;
 
-namespace KeyTonesWin;
+namespace CapsCue;
 
 /// <summary>
 /// A horizontal slider drawn entirely in OnRender: a thin track, an accent fill and a
