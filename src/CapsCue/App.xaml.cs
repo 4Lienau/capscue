@@ -48,6 +48,7 @@ public partial class App : System.Windows.Application
         }
 
         Settings = SettingsStore.Load();
+        ThemeManager.Apply(Settings.Theme ?? ThemeManager.FromWindows());
 
         _audio = new AudioEngine(Settings.MasterVolume);
         OnAudioDeviceChanged();
@@ -373,6 +374,13 @@ public partial class App : System.Windows.Application
     {
         Settings.TripleTapKey = key;
         if (_hook != null) _hook.TripleTapKey = key;
+        SettingsStore.Save(Settings);
+    }
+
+    public void SetTheme(AppTheme theme)
+    {
+        Settings.Theme = theme;
+        ThemeManager.Apply(theme);
         SettingsStore.Save(Settings);
     }
 

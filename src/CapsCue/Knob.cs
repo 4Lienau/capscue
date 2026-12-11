@@ -45,18 +45,18 @@ public sealed class Knob : RangeBase
     private const double StartDegrees = 225;
     private const double DragRangePixels = 160;
 
-    private static readonly Brush TickBrush = Frozen(new SolidColorBrush(Color.FromRgb(0x48, 0x48, 0x4A)));
-    private static readonly Pen TickPen = FrozenPen(TickBrush, 1, round: false);
-    private static readonly Pen EndTickPen = FrozenPen(TickBrush, 2, round: false);
     private static readonly Brush ShadowOuter = Frozen(new SolidColorBrush(Color.FromArgb(0x14, 0, 0, 0)));
     private static readonly Brush ShadowInner = Frozen(new SolidColorBrush(Color.FromArgb(0x1E, 0, 0, 0)));
-    private static readonly Brush CapBrush = Frozen(new LinearGradientBrush(
-        Color.FromRgb(0xFF, 0xFF, 0xFF), Color.FromRgb(0xE6, 0xE6, 0xE6), 90));
-    private static readonly Pen CapPen = FrozenPen(Frozen(new SolidColorBrush(Color.FromRgb(0xC2, 0xC2, 0xC2))), 1, round: false);
-    private static readonly Brush InkBrush = Frozen(new SolidColorBrush(Color.FromRgb(0x1D, 0x1D, 0x1F)));
-    private static readonly Pen PointerPen = FrozenPen(InkBrush, 2.2, round: true);
-    private static readonly Pen FocusPen = FrozenPen(Frozen(new SolidColorBrush(Color.FromRgb(0x2F, 0x7B, 0xF6))), 1.5, round: false);
     private static readonly Typeface LabelFont = new("Segoe UI");
+
+    // Theme-dependent drawing resources, rebuilt by RefreshTheme.
+    private Pen _tickPen = null!;
+    private Pen _endTickPen = null!;
+    private Brush _capBrush = null!;
+    private Pen _capPen = null!;
+    private Brush _inkBrush = null!;
+    private Pen _pointerPen = null!;
+    private Pen _focusPen = null!;
 
     private bool _dragging;
     private double _startY;
@@ -68,6 +68,13 @@ public sealed class Knob : RangeBase
         FocusVisualStyle = null;
         Cursor = System.Windows.Input.Cursors.SizeNS;
         SnapsToDevicePixels = true;
+        RefreshTheme();
+        Loaded += (_, _) =>
+        {
+            ThemeManager.Changed += OnThemeChanged;
+            OnThemeChanged();
+        };
+        Unloaded += (_, _) => ThemeManager.Changed -= OnThemeChanged;
     }
 
     public event EventHandler? EditCompleted;
@@ -94,6 +101,26 @@ public sealed class Knob : RangeBase
     {
         get => (int)GetValue(TickCountProperty);
         set => SetValue(TickCountProperty, value);
+    }
+
+    private void OnThemeChanged()
+    {
+        RefreshTheme();
+        InvalidateVisual();
+    }
+
+    private void RefreshTheme()
+    {
+        var tick = ThemeManager.Brush("KnobTickBrush");
+        _tickPen = FrozenPen(tick, 1, round: false);
+        _endTickPen = FrozenPen(tick, 2, round: false);
+        _capBrush = Frozen(new LinearGradientBrush(
+            ((SolidColorBrush)ThemeManager.Brush("KnobCapTopBrush")).Color,
+            ((SolidColorBrush)ThemeManager.Brush("KnobCapBottomBrush")).Color, 90));
+        _capPen = FrozenPen(ThemeManager.Brush("EdgeBrush"), 1, round: false);
+        _inkBrush = ThemeManager.Brush("InkBrush");
+        _pointerPen = FrozenPen(_inkBrush, 2.2, round: true);
+        _focusPen = FrozenPen(ThemeManager.Brush("AccentBrush"), 1.5, round: false);
     }
 
     private static T Frozen<T>(T freezable) where T : Freezable
@@ -140,23 +167,23 @@ public sealed class Knob : RangeBase
         for (int i = 0; i < ticks; i++)
         {
             double f = ticks > 1 ? (double)i / (ticks - 1) : 0;
-            var pen = i == 0 || i == ticks - 1 ? EndTickPen : TickPen;
+            var pen = i == 0 || i == ticks - 1 ? _endTickPen : _tickPen;
             dc.DrawLine(pen, OnCircle(c, r * 0.80, f), OnCircle(c, r * 0.97, f));
         }
 
         var shadowCenter = new Point(c.X, c.Y + 1.5);
         dc.DrawEllipse(ShadowOuter, null, shadowCenter, r * 0.64, r * 0.64);
         dc.DrawEllipse(ShadowInner, null, shadowCenter, r * 0.61, r * 0.61);
-        dc.DrawEllipse(CapBrush, CapPen, c, r * 0.58, r * 0.58);
+        dc.DrawEllipse(_capBrush, _capPen, c, r * 0.58, r * 0.58);
 
         double fraction = Fraction();
-        dc.DrawLine(PointerPen, OnCircle(c, r * 0.14, fraction), OnCircle(c, r * 0.50, fraction));
+        dc.DrawLine(_pointerPen, OnCircle(c, r * 0.14, fraction), OnCircle(c, r * 0.50, fraction));
 
         if (IsKeyboardFocused)
-            dc.DrawEllipse(null, FocusPen, c, r * 0.62, r * 0.62);
+            dc.DrawEllipse(null, _focusPen, c, r * 0.62, r * 0.62);
 
         var text = new FormattedText(Label ?? "", CultureInfo.CurrentUICulture, System.Windows.FlowDirection.LeftToRight,
-            LabelFont, 12.5, InkBrush, VisualTreeHelper.GetDpi(this).PixelsPerDip);
+            LabelFont, 12.5, _inkBrush, VisualTreeHelper.GetDpi(this).PixelsPerDip);
         dc.DrawText(text, new Point((w - text.Width) / 2, h - LabelStrip + (LabelStrip - text.Height) / 2));
     }
 

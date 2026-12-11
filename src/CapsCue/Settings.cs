@@ -273,6 +273,8 @@ public sealed class DeviceProfile
 /// <summary>Which modifier key the triple-tap mute gesture listens for.</summary>
 public enum TripleTapModifier { Ctrl, Shift, Alt }
 
+public enum AppTheme { Light, Dark }
+
 /// <summary>Modifier keys of a global hotkey. Values match the Win32 MOD_ flags.</summary>
 [Flags]
 public enum HotkeyModifiers { None = 0, Alt = 1, Ctrl = 2, Shift = 4, Win = 8 }
@@ -416,6 +418,10 @@ public sealed class AppSettings
 
     public bool TripleTapMute { get; set; } = true;
     public TripleTapModifier TripleTapKey { get; set; } = TripleTapModifier.Ctrl;
+
+    /// <summary>The user's chosen theme; null means they have not chosen, so follow Windows.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public AppTheme? Theme { get; set; }
 
     /// <summary>Global shortcut that toggles mute; null means none.</summary>
     public HotkeySetting? MuteHotkey { get; set; }

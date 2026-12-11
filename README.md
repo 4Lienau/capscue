@@ -113,6 +113,8 @@ The download is about 160 MB because the .NET runtime is bundled into the single
   where holding Caps Lock shifts exactly like Shift does. The non-normal modes also
   clear the caps state if it was already on. This applies while CapsCue is running,
   and the key returns to normal on exit.
+- **Light and dark theme.** Switch with the sun and moon buttons on the Settings tab.
+  On first run CapsCue follows your Windows app theme.
 - **Tray app.** Double-click the tray icon for settings. Right-click for settings,
   mute, visual feedback, start with Windows, and exit.
 

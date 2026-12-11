@@ -4,7 +4,6 @@ using WpfButtonBase = System.Windows.Controls.Primitives.ButtonBase;
 using System.Windows.Input;
 using System.Windows.Media;
 using WpfBrush = System.Windows.Media.Brush;
-using WpfColor = System.Windows.Media.Color;
 
 namespace CapsCue;
 
@@ -19,12 +18,6 @@ public sealed class HotkeyBox : WpfButtonBase
         nameof(Hotkey), typeof(HotkeySetting), typeof(HotkeyBox),
         new FrameworkPropertyMetadata(null, FrameworkPropertyMetadataOptions.AffectsRender));
 
-    private static readonly WpfBrush Accent = Frozen("#2F7BF6");
-    private static readonly WpfBrush Normal = Frozen("#E9E9E9");
-    private static readonly WpfBrush Hover = Frozen("#E2E2E2");
-    private static readonly WpfBrush TextBrush = Frozen("#1D1D1F");
-    private static readonly WpfBrush MutedBrush = Frozen("#6E6E73");
-
     private bool _capturing;
 
     public HotkeyBox()
@@ -34,7 +27,15 @@ public sealed class HotkeyBox : WpfButtonBase
         Focusable = true;
         FocusVisualStyle = null;
         Cursor = System.Windows.Input.Cursors.Hand;
+        Loaded += (_, _) =>
+        {
+            ThemeManager.Changed += OnThemeChanged;
+            InvalidateVisual();
+        };
+        Unloaded += (_, _) => ThemeManager.Changed -= OnThemeChanged;
     }
+
+    private void OnThemeChanged() => InvalidateVisual();
 
     public HotkeySetting? Hotkey
     {
@@ -151,19 +152,19 @@ public sealed class HotkeyBox : WpfButtonBase
     {
         double w = ActualWidth, h = ActualHeight;
         bool focusCue = _capturing || IsKeyboardFocused;
-        System.Windows.Media.Pen? pen = focusCue ? new System.Windows.Media.Pen(Accent, 1.5) : null;
+        System.Windows.Media.Pen? pen = focusCue ? new System.Windows.Media.Pen(ThemeManager.Brush("AccentBrush"), 1.5) : null;
         pen?.Freeze();
         var rect = new Rect(0.75, 0.75, Math.Max(0, w - 1.5), Math.Max(0, h - 1.5));
-        dc.DrawRoundedRectangle(IsMouseOver ? Hover : Normal, pen, rect, 8, 8);
+        dc.DrawRoundedRectangle(ThemeManager.Brush(IsMouseOver ? "FieldHoverBrush" : "FieldBrush"), pen, rect, 8, 8);
 
         string text;
-        WpfBrush brush = TextBrush;
+        WpfBrush brush = ThemeManager.Brush("InkBrush");
         if (_capturing) text = "Press a shortcut...";
         else if (Hotkey is { } hk) text = hk.ToString();
         else
         {
             text = "None";
-            brush = MutedBrush;
+            brush = ThemeManager.Brush("SecondaryTextBrush");
         }
 
         var typeface = new Typeface(FontFamily, FontStyles.Normal, FontWeights.Normal, FontStretches.Normal);
@@ -176,12 +177,5 @@ public sealed class HotkeyBox : WpfButtonBase
             TextAlignment = TextAlignment.Center,
         };
         dc.DrawText(formatted, new System.Windows.Point(8, (h - formatted.Height) / 2));
-    }
-
-    private static WpfBrush Frozen(string hex)
-    {
-        var brush = new SolidColorBrush((WpfColor)System.Windows.Media.ColorConverter.ConvertFromString(hex));
-        brush.Freeze();
-        return brush;
     }
 }

@@ -6,10 +6,10 @@
         Width="760"
         SizeToContent="Height"
         ResizeMode="CanMinimize"
-        Background="#FFFFFF"
+        Background="{DynamicResource WindowBrush}"
         FontFamily="Segoe UI"
         UseLayoutRounding="True"
-        Foreground="#1D1D1F"
+        Foreground="{DynamicResource InkBrush}"
         WindowStartupLocation="CenterScreen"
         Loaded="OnWindowLoaded">
     <Window.Resources>
@@ -39,12 +39,12 @@
         <Style x:Key="DimmableCellButton" TargetType="Button" BasedOn="{StaticResource CellButton}">
             <Style.Triggers>
                 <Trigger Property="IsEnabled" Value="False">
-                    <Setter Property="Foreground" Value="#A8A8AD"/>
+                    <Setter Property="Foreground" Value="{DynamicResource DisabledTextBrush}"/>
                 </Trigger>
             </Style.Triggers>
         </Style>
         <Style x:Key="Card" TargetType="Border">
-            <Setter Property="Background" Value="#F6F6F6"/>
+            <Setter Property="Background" Value="{DynamicResource CellBrush}"/>
             <Setter Property="CornerRadius" Value="12"/>
             <Setter Property="Padding" Value="16,14"/>
             <Setter Property="Margin" Value="0,0,0,12"/>
@@ -66,7 +66,7 @@
         </Style>
         <Style x:Key="CardDescription" TargetType="TextBlock">
             <Setter Property="FontSize" Value="12.5"/>
-            <Setter Property="Foreground" Value="#6E6E73"/>
+            <Setter Property="Foreground" Value="{DynamicResource SecondaryTextBrush}"/>
             <Setter Property="TextWrapping" Value="Wrap"/>
         </Style>
         <Style x:Key="BadgeGlyph" TargetType="TextBlock">
@@ -82,7 +82,7 @@
             <RowDefinition Height="Auto"/>
             <RowDefinition Height="*"/>
         </Grid.RowDefinitions>
-        <Border Background="#F0F0F0" CornerRadius="16" Padding="3" Margin="0,12,0,8"
+        <Border Background="{DynamicResource TabBarBrush}" CornerRadius="16" Padding="3" Margin="0,12,0,8"
                 HorizontalAlignment="Center">
             <StackPanel Orientation="Horizontal">
                 <RadioButton x:Name="SoundTab" Style="{StaticResource TabPill}" GroupName="Tabs"
@@ -117,7 +117,7 @@
                           VerticalAlignment="Center" DisplayMemberPath="Name" SelectedValuePath="Id"
                           AutomationProperties.Name="Sound preset"
                           SelectionChanged="OnPresetSelectionChanged"/>
-                <Border Grid.Column="1" Background="{StaticResource PillBrush}" CornerRadius="22" Height="44"
+                <Border Grid.Column="1" Background="{DynamicResource PillBrush}" CornerRadius="22" Height="44"
                         Margin="10,0,0,0" VerticalAlignment="Center">
                     <StackPanel Orientation="Horizontal">
                         <Button x:Name="PrevPresetButton" Style="{StaticResource SegmentButton}" Width="38" Height="38"
@@ -125,7 +125,7 @@
                                 AutomationProperties.Name="Previous preset">
                             <TextBlock Style="{StaticResource Glyph}" Text="&#xE76B;"/>
                         </Button>
-                        <Border Width="1" Height="20" Background="#D4D4D4" Margin="3,0"/>
+                        <Border Width="1" Height="20" Background="{DynamicResource SeparatorBrush}" Margin="3,0"/>
                         <Button x:Name="NextPresetButton" Style="{StaticResource SegmentButton}" Width="38" Height="38"
                                 Margin="0,0,3,0" ToolTip="Next preset" Click="OnNextPresetClicked"
                                 AutomationProperties.Name="Next preset">
@@ -150,7 +150,7 @@
                             ValueChanged="OnMasterVolumeChanged"/>
             </Grid>
 
-            <TextBlock x:Name="DeviceCaption" Grid.Row="1" FontSize="11.5" Foreground="#6E6E73"
+            <TextBlock x:Name="DeviceCaption" Grid.Row="1" FontSize="11.5" Foreground="{DynamicResource SecondaryTextBrush}"
                        HorizontalAlignment="Right" MaxWidth="380" TextTrimming="CharacterEllipsis"
                        Margin="0,-2,6,6"
                        ToolTip="Volume and visual feedback are remembered separately for each sound output device. Mute applies to all of them."/>
@@ -243,20 +243,20 @@
             </ScrollViewer>
             <Grid Grid.Row="4" Margin="0,10,2,0">
                 <StackPanel Orientation="Horizontal" HorizontalAlignment="Left">
-                    <Border Background="#E9E9E9" CornerRadius="8" Height="32" VerticalAlignment="Center">
+                    <Border Background="{DynamicResource FieldBrush}" CornerRadius="8" Height="32" VerticalAlignment="Center">
                         <StackPanel Orientation="Horizontal">
                             <Button x:Name="AddPresetButton" Style="{StaticResource SegmentButton}" Width="34" Height="30"
                                     Margin="1" ToolTip="Duplicate this preset" Click="OnAddPresetClicked"
                                     AutomationProperties.Name="Duplicate this preset">
                                 <TextBlock Text="+" FontSize="18" VerticalAlignment="Center"/>
                             </Button>
-                            <Border Width="1" Height="16" Background="#CFCFCF"/>
+                            <Border Width="1" Height="16" Background="{DynamicResource FieldSeparatorBrush}"/>
                             <Button x:Name="RemovePresetButton" Style="{StaticResource SegmentButton}" Width="34" Height="30"
                                     Margin="1" ToolTip="Delete this preset" Click="OnRemovePresetClicked"
                                     AutomationProperties.Name="Delete this preset">
                                 <TextBlock Text="&#x2212;" FontSize="18" VerticalAlignment="Center"/>
                             </Button>
-                            <Border Width="1" Height="16" Background="#CFCFCF"/>
+                            <Border Width="1" Height="16" Background="{DynamicResource FieldSeparatorBrush}"/>
                             <Button x:Name="RenamePresetButton" Style="{StaticResource SegmentButton}" Width="34" Height="30"
                                     Margin="1" ToolTip="Rename this preset" Click="OnRenamePresetClicked"
                                     AutomationProperties.Name="Rename this preset">
@@ -291,7 +291,7 @@
                           VerticalAlignment="Center" DisplayMemberPath="Name" SelectedValuePath="Id"
                           AutomationProperties.Name="Visual preset"
                           SelectionChanged="OnGlowPresetSelectionChanged"/>
-                <Border Grid.Column="1" Background="{StaticResource PillBrush}" CornerRadius="22" Height="44"
+                <Border Grid.Column="1" Background="{DynamicResource PillBrush}" CornerRadius="22" Height="44"
                         Margin="10,0,0,0" VerticalAlignment="Center">
                     <StackPanel Orientation="Horizontal">
                         <Button x:Name="PrevGlowPresetButton" Style="{StaticResource SegmentButton}" Width="38" Height="38"
@@ -299,7 +299,7 @@
                                 AutomationProperties.Name="Previous visual preset">
                             <TextBlock Style="{StaticResource Glyph}" Text="&#xE76B;"/>
                         </Button>
-                        <Border Width="1" Height="20" Background="#D4D4D4" Margin="3,0"/>
+                        <Border Width="1" Height="20" Background="{DynamicResource SeparatorBrush}" Margin="3,0"/>
                         <Button x:Name="NextGlowPresetButton" Style="{StaticResource SegmentButton}" Width="38" Height="38"
                                 Margin="0,0,3,0" ToolTip="Next preset" Click="OnNextGlowPresetClicked"
                                 AutomationProperties.Name="Next visual preset">
@@ -324,6 +324,7 @@
                                 <ColumnDefinition Width="*"/>
                                 <ColumnDefinition Width="Auto"/>
                             </Grid.ColumnDefinitions>
+                            <!-- Badge colors are identity colors, not theme colors. -->
                             <Border Style="{StaticResource Badge}" Background="#F5C518">
                                 <TextBlock Style="{StaticResource BadgeGlyph}" Text="&#xE706;"/>
                             </Border>
@@ -348,6 +349,7 @@
                                     <ColumnDefinition Width="*"/>
                                     <ColumnDefinition Width="Auto"/>
                                 </Grid.ColumnDefinitions>
+                                <!-- Identity color, not a theme color. -->
                                 <Border Style="{StaticResource Badge}" Background="#6E5CF6">
                                     <TextBlock Style="{StaticResource BadgeGlyph}" Text="&#xE7F4;"/>
                                 </Border>
@@ -359,7 +361,7 @@
                                 <ComboBox x:Name="GlowDisplayCombo" Style="{StaticResource FieldCombo}" Grid.Column="2" Width="240" VerticalAlignment="Center"
                                           SelectionChanged="OnGlowDisplayChanged"/>
                             </Grid>
-                            <Border BorderBrush="#E5E5E5" BorderThickness="0,1,0,0" Height="42" Margin="0,3,0,0">
+                            <Border BorderBrush="{DynamicResource DividerBrush}" BorderThickness="0,1,0,0" Height="42" Margin="0,3,0,0">
                                 <Grid>
                                     <Grid.ColumnDefinitions>
                                         <ColumnDefinition Width="*"/>
@@ -394,7 +396,7 @@
                                                 <ColumnDefinition Width="*"/>
                                                 <ColumnDefinition Width="Auto"/>
                                             </Grid.ColumnDefinitions>
-                                            <Border Style="{StaticResource Badge}" Width="24" Height="24" Background="#1D1D1F">
+                                            <Border Style="{StaticResource Badge}" Width="24" Height="24" Background="{DynamicResource NeutralBadgeBrush}">
                                                 <TextBlock Text="{Binding Icon}" Foreground="White" FontSize="13"
                                                            HorizontalAlignment="Center" VerticalAlignment="Center"/>
                                             </Border>
@@ -408,7 +410,7 @@
                                                         ToolTip="Choose glow color" Click="OnGlowColorClicked"
                                                         AutomationProperties.Name="Choose glow color">
                                                     <Border Width="60" Height="26" CornerRadius="13" Background="{Binding GlowBrush}"
-                                                            BorderBrush="#C2C2C2" BorderThickness="1"/>
+                                                            BorderBrush="{DynamicResource EdgeBrush}" BorderThickness="1"/>
                                                 </Button>
                                                 <Button Style="{StaticResource RoundButton}" Width="26" Height="26" Margin="12,0,0,0"
                                                         ToolTip="Preview" Click="OnGlowRowClicked"
@@ -417,7 +419,7 @@
                                                 </Button>
                                             </StackPanel>
                                         </Grid>
-                                        <Border BorderBrush="#E5E5E5" BorderThickness="0,1,0,0" Height="30">
+                                        <Border BorderBrush="{DynamicResource DividerBrush}" BorderThickness="0,1,0,0" Height="30">
                                             <Grid>
                                                 <Grid.ColumnDefinitions>
                                                     <ColumnDefinition Width="*"/>
@@ -432,10 +434,10 @@
                                                                  DefaultValue="{Binding DefaultGlowFadeMs}"
                                                                  AutomationProperties.Name="Fade-out"
                                                                  EditCompleted="OnGlowSliderEditCompleted"/>
-                                                <TextBlock Grid.Column="3" Width="64" TextAlignment="Right" VerticalAlignment="Center" Foreground="#6E6E73" Text="{Binding FadeText}"/>
+                                                <TextBlock Grid.Column="3" Width="64" TextAlignment="Right" VerticalAlignment="Center" Foreground="{DynamicResource SecondaryTextBrush}" Text="{Binding FadeText}"/>
                                             </Grid>
                                         </Border>
-                                        <Border BorderBrush="#E5E5E5" BorderThickness="0,1,0,0" Height="30">
+                                        <Border BorderBrush="{DynamicResource DividerBrush}" BorderThickness="0,1,0,0" Height="30">
                                             <Grid>
                                                 <Grid.ColumnDefinitions>
                                                     <ColumnDefinition Width="*"/>
@@ -450,10 +452,10 @@
                                                                  DefaultValue="{Binding DefaultGlowHeight}"
                                                                  AutomationProperties.Name="Height"
                                                                  EditCompleted="OnGlowSliderEditCompleted"/>
-                                                <TextBlock Grid.Column="3" Width="64" TextAlignment="Right" VerticalAlignment="Center" Foreground="#6E6E73" Text="{Binding HeightText}"/>
+                                                <TextBlock Grid.Column="3" Width="64" TextAlignment="Right" VerticalAlignment="Center" Foreground="{DynamicResource SecondaryTextBrush}" Text="{Binding HeightText}"/>
                                             </Grid>
                                         </Border>
-                                        <Border BorderBrush="#E5E5E5" BorderThickness="0,1,0,0" Height="30">
+                                        <Border BorderBrush="{DynamicResource DividerBrush}" BorderThickness="0,1,0,0" Height="30">
                                             <Grid>
                                                 <Grid.ColumnDefinitions>
                                                     <ColumnDefinition Width="*"/>
@@ -468,10 +470,10 @@
                                                                  DefaultValue="{Binding DefaultGlowWidth}"
                                                                  AutomationProperties.Name="Width"
                                                                  EditCompleted="OnGlowSliderEditCompleted"/>
-                                                <TextBlock Grid.Column="3" Width="64" TextAlignment="Right" VerticalAlignment="Center" Foreground="#6E6E73" Text="{Binding WidthText}"/>
+                                                <TextBlock Grid.Column="3" Width="64" TextAlignment="Right" VerticalAlignment="Center" Foreground="{DynamicResource SecondaryTextBrush}" Text="{Binding WidthText}"/>
                                             </Grid>
                                         </Border>
-                                        <Border BorderBrush="#E5E5E5" BorderThickness="0,1,0,0" Height="30">
+                                        <Border BorderBrush="{DynamicResource DividerBrush}" BorderThickness="0,1,0,0" Height="30">
                                             <Grid>
                                                 <Grid.ColumnDefinitions>
                                                     <ColumnDefinition Width="*"/>
@@ -480,14 +482,14 @@
                                                     <ColumnDefinition Width="64"/>
                                                 </Grid.ColumnDefinitions>
                                                 <TextBlock Text="Position" VerticalAlignment="Center"/>
-                                                <TextBlock Grid.Column="1" Text="L" Foreground="#6E6E73" VerticalAlignment="Center"/>
+                                                <TextBlock Grid.Column="1" Text="L" Foreground="{DynamicResource SecondaryTextBrush}" VerticalAlignment="Center"/>
                                                 <local:BarSlider Grid.Column="2" VerticalAlignment="Center" Width="260"
                                                                  Minimum="-1" Maximum="1" FillOrigin="0"
                                                                  Value="{Binding GlowPosition, Mode=TwoWay}"
                                                                  DefaultValue="{Binding DefaultGlowPosition}"
                                                                  AutomationProperties.Name="Position"
                                                                  EditCompleted="OnGlowSliderEditCompleted"/>
-                                                <TextBlock Grid.Column="3" Text="R" Width="64" TextAlignment="Right" VerticalAlignment="Center" Foreground="#6E6E73"/>
+                                                <TextBlock Grid.Column="3" Text="R" Width="64" TextAlignment="Right" VerticalAlignment="Center" Foreground="{DynamicResource SecondaryTextBrush}"/>
                                             </Grid>
                                         </Border>
                                     </StackPanel>
@@ -498,7 +500,7 @@
                 </StackPanel>
             </ScrollViewer>
             <Grid Grid.Row="2" Margin="0,10,2,0">
-                <Border Background="#E9E9E9" CornerRadius="8" Height="32" VerticalAlignment="Center"
+                <Border Background="{DynamicResource FieldBrush}" CornerRadius="8" Height="32" VerticalAlignment="Center"
                         HorizontalAlignment="Left">
                     <StackPanel Orientation="Horizontal">
                         <Button x:Name="AddGlowPresetButton" Style="{StaticResource SegmentButton}" Width="34" Height="30"
@@ -506,13 +508,13 @@
                                 AutomationProperties.Name="Duplicate this preset">
                             <TextBlock Text="+" FontSize="18" VerticalAlignment="Center"/>
                         </Button>
-                        <Border Width="1" Height="16" Background="#CFCFCF"/>
+                        <Border Width="1" Height="16" Background="{DynamicResource FieldSeparatorBrush}"/>
                         <Button x:Name="RemoveGlowPresetButton" Style="{StaticResource SegmentButton}" Width="34" Height="30"
                                 Margin="1" ToolTip="Delete this preset" Click="OnRemoveGlowPresetClicked"
                                 AutomationProperties.Name="Delete this preset">
                             <TextBlock Text="&#x2212;" FontSize="18" VerticalAlignment="Center"/>
                         </Button>
-                        <Border Width="1" Height="16" Background="#CFCFCF"/>
+                        <Border Width="1" Height="16" Background="{DynamicResource FieldSeparatorBrush}"/>
                         <Button x:Name="RenameGlowPresetButton" Style="{StaticResource SegmentButton}" Width="34" Height="30"
                                 Margin="1" ToolTip="Rename this preset" Click="OnRenameGlowPresetClicked"
                                 AutomationProperties.Name="Rename this preset">
@@ -534,7 +536,7 @@
                         <ColumnDefinition Width="*"/>
                         <ColumnDefinition Width="Auto"/>
                     </Grid.ColumnDefinitions>
-                    <Border Style="{StaticResource Badge}" Background="#2F7BF6">
+                    <Border Style="{StaticResource Badge}" Background="{DynamicResource AccentBrush}">
                         <TextBlock Style="{StaticResource BadgeGlyph}" Text="&#xE7E8;"/>
                     </Border>
                     <StackPanel Grid.Column="1" Margin="12,0,12,0" VerticalAlignment="Center">
@@ -557,7 +559,7 @@
                         <TextBlock x:Name="AppListHint" Style="{StaticResource CardDescription}"
                                    Text="CapsCue is active in every app except the ones below:"/>
                     </StackPanel>
-                    <Border BorderBrush="#E5E5E5" BorderThickness="0,1,0,0"/>
+                    <Border BorderBrush="{DynamicResource DividerBrush}" BorderThickness="0,1,0,0"/>
                     <ListBox x:Name="AppList" BorderThickness="0" Background="Transparent"
                              MinHeight="56" MaxHeight="264" SelectionMode="Single"
                              ScrollViewer.HorizontalScrollBarVisibility="Disabled"
@@ -576,13 +578,13 @@
                                             </Border>
                                             <ControlTemplate.Triggers>
                                                 <Trigger Property="IsMouseOver" Value="True">
-                                                    <Setter TargetName="Root" Property="Background" Value="#EEEEEE"/>
+                                                    <Setter TargetName="Root" Property="Background" Value="{DynamicResource HoverBrush}"/>
                                                 </Trigger>
                                                 <Trigger Property="IsSelected" Value="True">
-                                                    <Setter TargetName="Root" Property="Background" Value="#E3ECFD"/>
+                                                    <Setter TargetName="Root" Property="Background" Value="{DynamicResource AccentSoftBrush}"/>
                                                 </Trigger>
                                                 <Trigger Property="IsKeyboardFocused" Value="True">
-                                                    <Setter TargetName="Root" Property="BorderBrush" Value="#2F7BF6"/>
+                                                    <Setter TargetName="Root" Property="BorderBrush" Value="{DynamicResource AccentBrush}"/>
                                                 </Trigger>
                                             </ControlTemplate.Triggers>
                                         </ControlTemplate>
@@ -599,7 +601,7 @@
                                         <ColumnDefinition Width="*"/>
                                     </Grid.ColumnDefinitions>
                                     <Grid Width="28" Height="28">
-                                        <Border Background="#D0D0D0" CornerRadius="6">
+                                        <Border Background="{DynamicResource PlaceholderBrush}" CornerRadius="6">
                                             <Border.Style>
                                                 <Style TargetType="Border">
                                                     <Setter Property="Visibility" Value="Collapsed"/>
@@ -616,35 +618,35 @@
                                     <TextBlock Grid.Column="1" Text="{Binding Exe}" FontSize="14"
                                                Margin="12,0,12,0" VerticalAlignment="Center"/>
                                     <TextBlock Grid.Column="2" Text="{Binding Path}" ToolTip="{Binding Path}"
-                                               FontSize="11.5" Foreground="#6E6E73" TextTrimming="CharacterEllipsis"
+                                               FontSize="11.5" Foreground="{DynamicResource SecondaryTextBrush}" TextTrimming="CharacterEllipsis"
                                                VerticalAlignment="Center"/>
                                 </Grid>
                             </DataTemplate>
                         </ListBox.ItemTemplate>
                     </ListBox>
-                    <TextBlock x:Name="AppListEmpty" Text="No apps yet." Foreground="#6E6E73"
+                    <TextBlock x:Name="AppListEmpty" Text="No apps yet." Foreground="{DynamicResource SecondaryTextBrush}"
                                Margin="16,8,16,12" Visibility="Collapsed"/>
-                    <Border BorderBrush="#E5E5E5" BorderThickness="0,1,0,0"/>
+                    <Border BorderBrush="{DynamicResource DividerBrush}" BorderThickness="0,1,0,0"/>
                     <Grid Margin="16,10">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="Auto"/>
                             <ColumnDefinition Width="Auto"/>
                             <ColumnDefinition Width="*"/>
                         </Grid.ColumnDefinitions>
-                        <Border Background="#E9E9E9" CornerRadius="6" VerticalAlignment="Center">
+                        <Border Background="{DynamicResource FieldBrush}" CornerRadius="6" VerticalAlignment="Center">
                             <StackPanel Orientation="Horizontal">
                                 <Button x:Name="AddAppButton" Style="{StaticResource DimmableCellButton}"
                                         Width="30" Height="26" Content="+" FontSize="16"
                                         ToolTip="Add an app" AutomationProperties.Name="Add an app"
                                         Click="OnAddAppClicked"/>
-                                <Border Width="1" Background="#C8C8C8" Margin="0,5"/>
+                                <Border Width="1" Background="{DynamicResource SegmentSeparatorBrush}" Margin="0,5"/>
                                 <Button x:Name="RemoveAppButton" Style="{StaticResource DimmableCellButton}"
                                         Width="30" Height="26" Content="&#x2212;" FontSize="16" IsEnabled="False"
                                         ToolTip="Remove the selected app" AutomationProperties.Name="Remove the selected app"
                                         Click="OnRemoveAppClicked"/>
                             </StackPanel>
                         </Border>
-                        <TextBlock Grid.Column="1" Style="{StaticResource Glyph}" Text="&#xE946;" Foreground="#6E6E73"
+                        <TextBlock Grid.Column="1" Style="{StaticResource Glyph}" Text="&#xE946;" Foreground="{DynamicResource SecondaryTextBrush}"
                                    Margin="16,0,8,0"/>
                         <TextBlock Grid.Column="2" Style="{StaticResource CardDescription}" VerticalAlignment="Center"
                                    Text="Use the tray icon menu to quickly toggle CapsCue for the app you are typing in."/>
@@ -662,6 +664,25 @@
                             <ColumnDefinition Width="190"/>
                             <ColumnDefinition Width="*"/>
                         </Grid.ColumnDefinitions>
+                        <TextBlock Text="Appearance" VerticalAlignment="Center"/>
+                        <Border Grid.Column="1" Background="{DynamicResource FieldBrush}" CornerRadius="16" Padding="3"
+                                HorizontalAlignment="Right" VerticalAlignment="Center">
+                            <StackPanel Orientation="Horizontal">
+                                <RadioButton x:Name="ThemeLightButton" Style="{StaticResource ThemePill}" GroupName="Theme"
+                                             Content="&#xE706;" ToolTip="Light" AutomationProperties.Name="Light theme"
+                                             Checked="OnThemeChecked"/>
+                                <RadioButton x:Name="ThemeDarkButton" Style="{StaticResource ThemePill}" GroupName="Theme"
+                                             Content="&#xE708;" ToolTip="Dark" AutomationProperties.Name="Dark theme"
+                                             Checked="OnThemeChecked"/>
+                            </StackPanel>
+                        </Border>
+                    </Grid>
+                    <Rectangle Height="1" Fill="{DynamicResource DividerBrush}"/>
+                    <Grid Height="40">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="190"/>
+                            <ColumnDefinition Width="*"/>
+                        </Grid.ColumnDefinitions>
                         <CheckBox x:Name="TripleTapBox" Grid.ColumnSpan="2" Style="{StaticResource Switch}"
                                   Content="Triple-tap to toggle mute" VerticalAlignment="Center" HorizontalAlignment="Left"
                                   Checked="OnTripleTapChanged" Unchecked="OnTripleTapChanged"/>
@@ -674,7 +695,7 @@
                             <ComboBoxItem Content="Alt"/>
                         </ComboBox>
                     </Grid>
-                    <Rectangle Height="1" Fill="#E5E5E5"/>
+                    <Rectangle Height="1" Fill="{DynamicResource DividerBrush}"/>
                     <Grid Height="40">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="190"/>
@@ -684,7 +705,7 @@
                         <local:HotkeyBox x:Name="MuteHotkeyBox" Grid.Column="1" Width="240"
                                          HorizontalAlignment="Right" VerticalAlignment="Center"/>
                     </Grid>
-                    <Rectangle Height="1" Fill="#E5E5E5"/>
+                    <Rectangle Height="1" Fill="{DynamicResource DividerBrush}"/>
                     <Grid Height="40">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="190"/>
@@ -694,12 +715,12 @@
                         <local:HotkeyBox x:Name="GlowHotkeyBox" Grid.Column="1" Width="240"
                                          HorizontalAlignment="Right" VerticalAlignment="Center"/>
                     </Grid>
-                    <Rectangle Height="1" Fill="#E5E5E5"/>
-                    <TextBlock FontSize="12" Foreground="#6E6E73" TextWrapping="Wrap" Margin="0,8,0,0"
+                    <Rectangle Height="1" Fill="{DynamicResource DividerBrush}"/>
+                    <TextBlock FontSize="12" Foreground="{DynamicResource SecondaryTextBrush}" TextWrapping="Wrap" Margin="0,8,0,0"
                                Text="Click a box, then press a combination with Ctrl, Alt, Shift or Win. Backspace clears it, Esc cancels."/>
-                    <TextBlock x:Name="HotkeyStatus" FontSize="12" Foreground="#C0392B" TextWrapping="Wrap"
+                    <TextBlock x:Name="HotkeyStatus" FontSize="12" Foreground="{DynamicResource ErrorTextBrush}" TextWrapping="Wrap"
                                Margin="0,4,0,8" Visibility="Collapsed"/>
-                    <Rectangle Height="1" Fill="#E5E5E5" Margin="0,4,0,0"/>
+                    <Rectangle Height="1" Fill="{DynamicResource DividerBrush}" Margin="0,4,0,0"/>
                     <Grid Height="40">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="190"/>
@@ -713,7 +734,7 @@
                             <ComboBoxItem Content="Acts as a Shift key"/>
                         </ComboBox>
                     </Grid>
-                    <Rectangle Height="1" Fill="#E5E5E5"/>
+                    <Rectangle Height="1" Fill="{DynamicResource DividerBrush}"/>
                     <Grid Height="40">
                         <CheckBox x:Name="StartupBox" Style="{StaticResource Switch}"
                                   Content="Start with Windows" VerticalAlignment="Center" HorizontalAlignment="Left"
@@ -730,7 +751,7 @@
                     <ItemsControl x:Name="DeviceList" IsTabStop="False">
                         <ItemsControl.ItemTemplate>
                             <DataTemplate>
-                                <Border BorderBrush="#E5E5E5" BorderThickness="0,1,0,0" Height="36">
+                                <Border BorderBrush="{DynamicResource DividerBrush}" BorderThickness="0,1,0,0" Height="36">
                                     <Grid>
                                         <Grid.ColumnDefinitions>
                                             <ColumnDefinition Width="Auto"/>
@@ -741,13 +762,13 @@
                                         <TextBlock Text="{Binding Name}" ToolTip="{Binding Name}" FontSize="13"
                                                    VerticalAlignment="Center" MaxWidth="360"
                                                    TextTrimming="CharacterEllipsis"/>
-                                        <Border Grid.Column="1" Background="#E3ECFD" CornerRadius="9" Padding="8,1"
+                                        <Border Grid.Column="1" Background="{DynamicResource AccentSoftBrush}" CornerRadius="9" Padding="8,1"
                                                 Margin="8,0,0,0" VerticalAlignment="Center"
                                                 Visibility="{Binding ActiveVisibility}">
-                                            <TextBlock Text="Active" FontSize="11.5" Foreground="#2F7BF6"/>
+                                            <TextBlock Text="Active" FontSize="11.5" Foreground="{DynamicResource AccentBrush}"/>
                                         </Border>
                                         <StackPanel Grid.Column="3" Orientation="Horizontal" VerticalAlignment="Center">
-                                            <TextBlock Text="{Binding VolumeText}" FontSize="12.5" Foreground="#6E6E73"
+                                            <TextBlock Text="{Binding VolumeText}" FontSize="12.5" Foreground="{DynamicResource SecondaryTextBrush}"
                                                        VerticalAlignment="Center" Margin="0,0,12,0"/>
                                             <TextBlock Style="{StaticResource Glyph}" FontSize="14" Text="&#xE767;"
                                                        Margin="0,0,12,0"/>

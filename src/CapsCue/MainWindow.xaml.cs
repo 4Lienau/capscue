@@ -99,6 +99,21 @@ public partial class MainWindow : Window
         CapsModeCombo.SelectedIndex = (int)settings.CapsLockMode;
         StartupBox.IsChecked = StartupManager.IsEnabled();
         MasterVolumeKnob.Value = settings.MasterVolume;
+        (ThemeManager.Current == AppTheme.Dark ? ThemeDarkButton : ThemeLightButton).IsChecked = true;
+
+        SourceInitialized += (_, _) => ThemeManager.ApplyTitleBar(this);
+        Action onThemeChanged = () =>
+        {
+            ThemeManager.ApplyTitleBar(this);
+            // Keep the sun/moon toggle in step when the theme changes from somewhere else,
+            // without the Checked handler treating it as a new user choice.
+            bool wasInitializing = _initializing;
+            _initializing = true;
+            (ThemeManager.Current == AppTheme.Dark ? ThemeDarkButton : ThemeLightButton).IsChecked = true;
+            _initializing = wasInitializing;
+        };
+        ThemeManager.Changed += onThemeChanged;
+        Closed += (_, _) => ThemeManager.Changed -= onThemeChanged;
 
         LoadGlowControls();
 
@@ -406,6 +421,12 @@ public partial class MainWindow : Window
                 () => App.Current.PlayPreview(vm.Group));
     }
 
+    private void OnThemeChecked(object sender, RoutedEventArgs e)
+    {
+        if (_initializing) return;
+        App.Current.SetTheme(ReferenceEquals(sender, ThemeDarkButton) ? AppTheme.Dark : AppTheme.Light);
+    }
+
     /// <summary>A small modal prompt for a preset name.</summary>
     private sealed class RenameDialog : Window
     {
@@ -419,7 +440,9 @@ public partial class MainWindow : Window
             ResizeMode = ResizeMode.NoResize;
             ShowInTaskbar = false;
             WindowStartupLocation = WindowStartupLocation.CenterOwner;
-            Background = System.Windows.Media.Brushes.White;
+            SetResourceReference(BackgroundProperty, "WindowBrush");
+            SetResourceReference(ForegroundProperty, "InkBrush");
+            SourceInitialized += (_, _) => ThemeManager.ApplyTitleBar(this);
             FontFamily = new System.Windows.Media.FontFamily("Segoe UI");
             FontSize = 13.5;
 
@@ -430,13 +453,15 @@ public partial class MainWindow : Window
                 Background = System.Windows.Media.Brushes.Transparent,
                 VerticalContentAlignment = VerticalAlignment.Center,
             };
+            _box.SetResourceReference(System.Windows.Controls.Control.ForegroundProperty, "InkBrush");
+            _box.SetResourceReference(System.Windows.Controls.TextBox.CaretBrushProperty, "InkBrush");
             var field = new System.Windows.Controls.Border
             {
-                Background = (System.Windows.Media.Brush)System.Windows.Application.Current.FindResource("PillBrush"),
                 CornerRadius = new CornerRadius(8),
                 Padding = new Thickness(10, 6, 10, 6),
                 Child = _box,
             };
+            field.SetResourceReference(System.Windows.Controls.Border.BackgroundProperty, "PillBrush");
 
             var flat = (Style)System.Windows.Application.Current.FindResource("FlatButton");
             var ok = new System.Windows.Controls.Button
