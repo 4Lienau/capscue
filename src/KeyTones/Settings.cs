@@ -270,6 +270,84 @@ public sealed class DeviceProfile
     public bool GlowEnabled { get; set; } = true;
 }
 
+/// <summary>Which modifier key the triple-tap mute gesture listens for.</summary>
+public enum TripleTapModifier { Ctrl, Shift, Alt }
+
+/// <summary>Modifier keys of a global hotkey. Values match the Win32 MOD_ flags.</summary>
+[Flags]
+public enum HotkeyModifiers { None = 0, Alt = 1, Ctrl = 2, Shift = 4, Win = 8 }
+
+/// <summary>A global hotkey: one or more modifiers plus one non-modifier key.</summary>
+public sealed class HotkeySetting
+{
+    public HotkeyModifiers Modifiers { get; set; }
+
+    /// <summary>Windows virtual-key code of the non-modifier key.</summary>
+    public int Key { get; set; }
+
+    /// <summary>At least one modifier plus a key that is not itself a modifier.</summary>
+    [JsonIgnore]
+    public bool IsValid =>
+        Modifiers != HotkeyModifiers.None
+        && Key is >= 1 and <= 254
+        && Key is not (0x10 or 0xA0 or 0xA1 or 0x11 or 0xA2 or 0xA3 or 0x12 or 0xA4 or 0xA5
+            or 0x5B or 0x5C or 0x14);
+
+    public bool SameAs(HotkeySetting? other) =>
+        other != null && other.Modifiers == Modifiers && other.Key == Key;
+
+    /// <summary>For display, e.g. "Ctrl + Alt + K". Modifier order: Ctrl, Alt, Shift, Win.</summary>
+    public override string ToString()
+    {
+        var parts = new List<string>();
+        if (Modifiers.HasFlag(HotkeyModifiers.Ctrl)) parts.Add("Ctrl");
+        if (Modifiers.HasFlag(HotkeyModifiers.Alt)) parts.Add("Alt");
+        if (Modifiers.HasFlag(HotkeyModifiers.Shift)) parts.Add("Shift");
+        if (Modifiers.HasFlag(HotkeyModifiers.Win)) parts.Add("Win");
+        parts.Add(KeyName(Key));
+        return string.Join(" + ", parts);
+    }
+
+    public static string KeyName(int virtualKey)
+    {
+        if (virtualKey is >= 0x30 and <= 0x39 or >= 0x41 and <= 0x5A) return ((char)virtualKey).ToString();
+        if (virtualKey is >= 0x70 and <= 0x87) return "F" + (virtualKey - 0x6F);
+        if (virtualKey is >= 0x60 and <= 0x69) return "Num " + (virtualKey - 0x60);
+        return virtualKey switch
+        {
+            0x20 => "Space",
+            0x0D => "Enter",
+            0x09 => "Tab",
+            0x1B => "Esc",
+            0x08 => "Backspace",
+            0x2E => "Delete",
+            0x2D => "Insert",
+            0x24 => "Home",
+            0x23 => "End",
+            0x21 => "Page Up",
+            0x22 => "Page Down",
+            0x25 => "Left",
+            0x26 => "Up",
+            0x27 => "Right",
+            0x28 => "Down",
+            0x13 => "Pause",
+            0x2C => "Print Screen",
+            0xBA => ";",
+            0xBB => "=",
+            0xBC => ",",
+            0xBD => "-",
+            0xBE => ".",
+            0xBF => "/",
+            0xC0 => "`",
+            0xDB => "[",
+            0xDC => "\\",
+            0xDD => "]",
+            0xDE => "'",
+            _ => $"Key 0x{virtualKey:X2}",
+        };
+    }
+}
+
 public sealed class AppSettings
 {
     public double MasterVolume { get; set; } = 0.8;
@@ -337,6 +415,13 @@ public sealed class AppSettings
     }
 
     public bool TripleTapMute { get; set; } = true;
+    public TripleTapModifier TripleTapKey { get; set; } = TripleTapModifier.Ctrl;
+
+    /// <summary>Global shortcut that toggles mute; null means none.</summary>
+    public HotkeySetting? MuteHotkey { get; set; }
+
+    /// <summary>Global shortcut that toggles visual feedback; null means none.</summary>
+    public HotkeySetting? GlowHotkey { get; set; }
     public CapsLockMode CapsLockMode { get; set; } = CapsLockMode.Normal;
 
     // Migration from settings files written before CapsLockMode existed.
@@ -410,6 +495,10 @@ public sealed class AppSettings
 
         EnsurePresets();
         EnsureGlowPresets();
+
+        if (MuteHotkey is { IsValid: false }) MuteHotkey = null;
+        if (GlowHotkey is { IsValid: false }) GlowHotkey = null;
+        if (GlowHotkey != null && GlowHotkey.SameAs(MuteHotkey)) GlowHotkey = null;
 
         // The legacy groups have been migrated; drop them so this only ever runs once.
         _legacyGroups = null;

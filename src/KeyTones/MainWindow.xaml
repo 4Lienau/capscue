@@ -655,22 +655,70 @@
 
         <!-- Settings -->
         <StackPanel x:Name="SettingsPanel" Grid.Row="1" Visibility="Collapsed" VerticalAlignment="Top">
-            <Border Style="{StaticResource Cell}" Padding="14">
+            <Border Style="{StaticResource Card}">
                 <StackPanel>
-                    <CheckBox x:Name="TripleTapBox" Style="{StaticResource Switch}"
-                              Content="Triple-tap Ctrl to toggle mute" Margin="0,0,0,10"
-                              Checked="OnTripleTapChanged" Unchecked="OnTripleTapChanged"/>
-                    <StackPanel Orientation="Horizontal" Margin="0,0,0,10">
-                        <TextBlock Text="Caps Lock key" Foreground="#6E6E73" VerticalAlignment="Center" Width="100"/>
-                        <ComboBox x:Name="CapsModeCombo" Style="{StaticResource FieldCombo}" Width="240" SelectionChanged="OnCapsModeChanged">
+                    <Grid Height="40">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="190"/>
+                            <ColumnDefinition Width="*"/>
+                        </Grid.ColumnDefinitions>
+                        <CheckBox x:Name="TripleTapBox" Grid.ColumnSpan="2" Style="{StaticResource Switch}"
+                                  Content="Triple-tap to toggle mute" VerticalAlignment="Center" HorizontalAlignment="Left"
+                                  Checked="OnTripleTapChanged" Unchecked="OnTripleTapChanged"/>
+                        <ComboBox x:Name="TripleTapKeyCombo" Grid.Column="1" Style="{StaticResource FieldCombo}" Width="120"
+                                  HorizontalAlignment="Right" VerticalAlignment="Center"
+                                  IsEnabled="{Binding IsChecked, ElementName=TripleTapBox}"
+                                  SelectionChanged="OnTripleTapKeyChanged">
+                            <ComboBoxItem Content="Ctrl"/>
+                            <ComboBoxItem Content="Shift"/>
+                            <ComboBoxItem Content="Alt"/>
+                        </ComboBox>
+                    </Grid>
+                    <Rectangle Height="1" Fill="#E5E5E5"/>
+                    <Grid Height="40">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="190"/>
+                            <ColumnDefinition Width="*"/>
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Text="Mute shortcut" VerticalAlignment="Center"/>
+                        <local:HotkeyBox x:Name="MuteHotkeyBox" Grid.Column="1" Width="240"
+                                         HorizontalAlignment="Right" VerticalAlignment="Center"/>
+                    </Grid>
+                    <Rectangle Height="1" Fill="#E5E5E5"/>
+                    <Grid Height="40">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="190"/>
+                            <ColumnDefinition Width="*"/>
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Text="Visual feedback shortcut" VerticalAlignment="Center"/>
+                        <local:HotkeyBox x:Name="GlowHotkeyBox" Grid.Column="1" Width="240"
+                                         HorizontalAlignment="Right" VerticalAlignment="Center"/>
+                    </Grid>
+                    <Rectangle Height="1" Fill="#E5E5E5"/>
+                    <TextBlock FontSize="12" Foreground="#6E6E73" TextWrapping="Wrap" Margin="0,8,0,0"
+                               Text="Click a box, then press a combination with Ctrl, Alt, Shift or Win. Backspace clears it, Esc cancels."/>
+                    <TextBlock x:Name="HotkeyStatus" FontSize="12" Foreground="#C0392B" TextWrapping="Wrap"
+                               Margin="0,4,0,8" Visibility="Collapsed"/>
+                    <Rectangle Height="1" Fill="#E5E5E5" Margin="0,4,0,0"/>
+                    <Grid Height="40">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="190"/>
+                            <ColumnDefinition Width="*"/>
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Text="Caps Lock key" VerticalAlignment="Center"/>
+                        <ComboBox x:Name="CapsModeCombo" Grid.Column="1" Style="{StaticResource FieldCombo}" Width="240"
+                                  HorizontalAlignment="Right" VerticalAlignment="Center" SelectionChanged="OnCapsModeChanged">
                             <ComboBoxItem Content="Normal"/>
                             <ComboBoxItem Content="Disabled (does nothing)"/>
                             <ComboBoxItem Content="Acts as a Shift key"/>
                         </ComboBox>
-                    </StackPanel>
-                    <CheckBox x:Name="StartupBox" Style="{StaticResource Switch}"
-                              Content="Start with Windows"
-                              Checked="OnStartupChanged" Unchecked="OnStartupChanged"/>
+                    </Grid>
+                    <Rectangle Height="1" Fill="#E5E5E5"/>
+                    <Grid Height="40">
+                        <CheckBox x:Name="StartupBox" Style="{StaticResource Switch}"
+                                  Content="Start with Windows" VerticalAlignment="Center" HorizontalAlignment="Left"
+                                  Checked="OnStartupChanged" Unchecked="OnStartupChanged"/>
+                    </Grid>
                 </StackPanel>
             </Border>
 

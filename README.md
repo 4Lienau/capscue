@@ -50,8 +50,12 @@ This is an unofficial, unaffiliated personal utility, not a port of the original
   louder on headphones, glow only on speakers). Mute is global and applies to every
   device. KeyTones follows the Windows default output device and recovers when a
   device is unplugged. The Settings tab lists the known devices.
-- **Triple-tap mute** — tap Ctrl three times quickly to toggle all sounds,
-  with a rising/falling blip as confirmation.
+- **Triple-tap mute** — tap Ctrl, Shift or Alt three times quickly to toggle all
+  sounds, with a rising/falling blip as confirmation. Pick the key on the Settings
+  tab. The Windows key is not offered because each tap opens the Start menu.
+- **Global shortcuts**: optional system-wide key combinations to toggle mute and to
+  toggle visual feedback, set on the Settings tab. A combination already taken by
+  another program is rejected.
 - **Tame the Caps Lock key** — three modes: Normal, Disabled (the key does
   nothing), or **Acts as a Shift key** — holding Caps Lock shifts exactly like
   Shift does, ideal for keyboards where Caps Lock sits in Shift's blast radius.
@@ -89,7 +93,7 @@ yourself.
 
 ## Not yet implemented (vs. the Mac original)
 
-- Siri/Shortcuts equivalents (a global hotkey beyond triple-tap Ctrl)
+- Voice control and Shortcuts automation from the Mac version have no direct equivalent; the global shortcuts cover the same actions.
 
 ## License
 

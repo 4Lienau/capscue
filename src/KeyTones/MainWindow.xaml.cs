@@ -95,6 +95,7 @@ public partial class MainWindow : Window
         var settings = App.Current.Settings;
         MuteBox.IsChecked = settings.Muted;
         TripleTapBox.IsChecked = settings.TripleTapMute;
+        TripleTapKeyCombo.SelectedIndex = (int)settings.TripleTapKey;
         CapsModeCombo.SelectedIndex = (int)settings.CapsLockMode;
         StartupBox.IsChecked = StartupManager.IsEnabled();
         MasterVolumeKnob.Value = settings.MasterVolume;
@@ -118,7 +119,57 @@ public partial class MainWindow : Window
         Activated += (_, _) => UpdateExcludeButton();
 
         RefreshDeviceState();
+        MuteHotkeyBox.HotkeyEntered += OnHotkeyEntered;
+        GlowHotkeyBox.HotkeyEntered += OnHotkeyEntered;
+        RefreshHotkeys();
         _initializing = false;
+    }
+
+    /// <summary>Re-read both shortcuts from the settings into the boxes, without saving.</summary>
+    public void RefreshHotkeys()
+    {
+        var app = App.Current;
+        var settings = app.Settings;
+        MuteHotkeyBox.Hotkey = settings.MuteHotkey;
+        GlowHotkeyBox.Hotkey = settings.GlowHotkey;
+        bool wasInitializing = _initializing;
+        _initializing = true; // setting the combo must not save
+        TripleTapKeyCombo.SelectedIndex = (int)settings.TripleTapKey;
+        _initializing = wasInitializing;
+
+        string status = "";
+        if (settings.MuteHotkey != null && !app.MuteHotkeyActive)
+            status = $"{settings.MuteHotkey} could not be registered because another program is using it.";
+        else if (settings.GlowHotkey != null && !app.GlowHotkeyActive)
+            status = $"{settings.GlowHotkey} could not be registered because another program is using it.";
+        SetHotkeyStatus(status);
+    }
+
+    private void SetHotkeyStatus(string text)
+    {
+        HotkeyStatus.Text = text;
+        HotkeyStatus.Visibility = text.Length == 0 ? Visibility.Collapsed : Visibility.Visible;
+    }
+
+    private void OnHotkeyEntered(HotkeyBox box, HotkeySetting? hotkey)
+    {
+        var app = App.Current;
+        bool ok = ReferenceEquals(box, MuteHotkeyBox) ? app.SetMuteHotkey(hotkey) : app.SetGlowHotkey(hotkey);
+        if (ok)
+        {
+            box.Hotkey = hotkey;
+            SetHotkeyStatus("");
+        }
+        else
+        {
+            SetHotkeyStatus($"{hotkey} is already in use, or is the same as the other shortcut.");
+        }
+    }
+
+    private void OnTripleTapKeyChanged(object sender, System.Windows.Controls.SelectionChangedEventArgs e)
+    {
+        if (_initializing || TripleTapKeyCombo.SelectedIndex < 0) return;
+        App.Current.SetTripleTapKey((TripleTapModifier)TripleTapKeyCombo.SelectedIndex);
     }
 
     private GroupViewModel CreateVm(KeyGroup group, string name, string description)

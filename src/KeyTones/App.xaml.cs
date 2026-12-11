@@ -8,6 +8,7 @@ public partial class App : System.Windows.Application
 {
     private Mutex? _singleInstanceMutex;
     private KeyboardHook? _hook;
+    private HotkeyManager? _hotkeys;
     private AudioEngine? _audio;
     private WinForms.NotifyIcon? _tray;
     private TrayMenu? _trayMenu;
@@ -22,6 +23,15 @@ public partial class App : System.Windows.Application
     public static new App Current => (App)System.Windows.Application.Current;
 
     public AppSettings Settings { get; private set; } = new();
+
+    private const int MuteHotkeyId = 1;
+    private const int GlowHotkeyId = 2;
+
+    /// <summary>True only when a mute shortcut is set and Windows accepted it.</summary>
+    public bool MuteHotkeyActive { get; private set; }
+
+    /// <summary>True only when a visual feedback shortcut is set and Windows accepted it.</summary>
+    public bool GlowHotkeyActive { get; private set; }
 
     protected override void OnStartup(StartupEventArgs e)
     {
@@ -47,6 +57,7 @@ public partial class App : System.Windows.Application
         _hook = new KeyboardHook
         {
             TripleTapEnabled = Settings.TripleTapMute,
+            TripleTapKey = Settings.TripleTapKey,
             CapsLockBehavior = Settings.CapsLockMode,
         };
         _hook.KeyPressed += OnKeyPressed;
@@ -54,6 +65,14 @@ public partial class App : System.Windows.Application
         _hook.Install();
         if (Settings.CapsLockMode != CapsLockMode.Normal)
             KeyboardHook.ClearCapsLockState();
+
+        _hotkeys = new HotkeyManager();
+        _hotkeys.Pressed += id =>
+        {
+            if (id == MuteHotkeyId) SetMuted(!Settings.Muted);
+            else if (id == GlowHotkeyId) SetGlowEnabled(!Settings.Glow.Enabled);
+        };
+        ApplyHotkeys();
 
         ApplyGlowSettings();
         Microsoft.Win32.SystemEvents.DisplaySettingsChanged += OnDisplaySettingsChanged;
@@ -350,6 +369,63 @@ public partial class App : System.Windows.Application
         if (_hook != null) _hook.TripleTapEnabled = enabled;
     }
 
+    public void SetTripleTapKey(TripleTapModifier key)
+    {
+        Settings.TripleTapKey = key;
+        if (_hook != null) _hook.TripleTapKey = key;
+        SettingsStore.Save(Settings);
+    }
+
+    private void ApplyHotkeys()
+    {
+        MuteHotkeyActive = ApplyHotkey(MuteHotkeyId, Settings.MuteHotkey);
+        GlowHotkeyActive = ApplyHotkey(GlowHotkeyId, Settings.GlowHotkey);
+
+        var registered = new List<HotkeySetting>();
+        if (MuteHotkeyActive && Settings.MuteHotkey != null) registered.Add(Settings.MuteHotkey);
+        if (GlowHotkeyActive && Settings.GlowHotkey != null) registered.Add(Settings.GlowHotkey);
+        _hook?.SetSuppressedHotkeys(registered);
+    }
+
+    private bool ApplyHotkey(int id, HotkeySetting? hotkey)
+    {
+        if (_hotkeys == null) return false;
+        if (hotkey == null)
+        {
+            _hotkeys.Unregister(id);
+            return false;
+        }
+        return _hotkeys.Register(id, hotkey);
+    }
+
+    public bool SetMuteHotkey(HotkeySetting? hotkey) => ChangeHotkey(hotkey, Settings.GlowHotkey, MuteHotkeyId);
+
+    public bool SetGlowHotkey(HotkeySetting? hotkey) => ChangeHotkey(hotkey, Settings.MuteHotkey, GlowHotkeyId);
+
+    private bool ChangeHotkey(HotkeySetting? hotkey, HotkeySetting? other, int id)
+    {
+        bool isMute = id == MuteHotkeyId;
+        var previous = isMute ? Settings.MuteHotkey : Settings.GlowHotkey;
+
+        if (hotkey != null)
+        {
+            if (!hotkey.IsValid || hotkey.SameAs(other)) return false;
+
+            // Re-registering the unchanged combination must not fail against itself.
+            if (_hotkeys == null || !_hotkeys.Register(id, hotkey))
+            {
+                if (previous != null) _hotkeys?.Register(id, previous);
+                return false;
+            }
+        }
+
+        if (isMute) Settings.MuteHotkey = hotkey;
+        else Settings.GlowHotkey = hotkey;
+        ApplyHotkeys();
+        SettingsStore.Save(Settings);
+        return true;
+    }
+
     public void SetCapsLockMode(CapsLockMode mode)
     {
         Settings.CapsLockMode = mode;
@@ -436,6 +512,7 @@ public partial class App : System.Windows.Application
         _trayMenu?.Close();
         _activeIcon?.Dispose();
         _mutedIcon?.Dispose();
+        _hotkeys?.Dispose();
         _hook?.Dispose();
         _audio?.Dispose();
         Shutdown();

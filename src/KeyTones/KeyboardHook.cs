@@ -46,8 +46,6 @@ public sealed class KeyboardHook : IDisposable
         0x14,             // Caps Lock
     };
 
-    private static readonly HashSet<int> TripleTapVks = new() { 0xA2, 0xA3 }; // L/R Ctrl
-
     private const int TripleTapWindowMs = 600;
 
     private delegate IntPtr LowLevelKeyboardProc(int nCode, IntPtr wParam, IntPtr lParam);
@@ -107,10 +105,37 @@ public sealed class KeyboardHook : IDisposable
     private int _tapCount;
     private uint _lastTapTime;
 
+    private TripleTapModifier _tripleTapKey = TripleTapModifier.Ctrl;
+
+    // Replaced as a whole (never mutated) because the hook callback reads it.
+    private volatile HotkeySetting[] _suppressed = Array.Empty<HotkeySetting>();
+
     public event Action<KeyGroup>? KeyPressed;
     public event Action? TripleTapDetected;
 
     public bool TripleTapEnabled { get; set; } = true;
+
+    /// <summary>Which modifier the triple-tap uses. Left and right variants both count.</summary>
+    public TripleTapModifier TripleTapKey
+    {
+        get => _tripleTapKey;
+        set
+        {
+            _tripleTapKey = value;
+            _tapCount = 0;
+        }
+    }
+
+    /// <summary>
+    /// Hotkey combinations that must not play a key sound. The key event is
+    /// still passed on; only KeyPressed is skipped for the completing key-down.
+    /// </summary>
+    public void SetSuppressedHotkeys(IEnumerable<HotkeySetting> hotkeys)
+    {
+        _suppressed = hotkeys.Where(h => h.IsValid)
+            .Select(h => new HotkeySetting { Modifiers = h.Modifiers, Key = h.Key })
+            .ToArray();
+    }
 
     /// <summary>How the physical Caps Lock key behaves (normal / disabled / shift).</summary>
     public CapsLockMode CapsLockBehavior { get; set; } = CapsLockMode.Normal;
@@ -174,7 +199,7 @@ public sealed class KeyboardHook : IDisposable
                     bool isModifier = ModifierVks.Contains(vk);
 
                     // Holding a modifier auto-repeats WM_KEYDOWN; only sound the initial press.
-                    if (!isModifier || !isRepeat)
+                    if ((!isModifier || !isRepeat) && !(!isModifier && CompletesSuppressedHotkey(vk)))
                     {
                         KeyPressed?.Invoke(Classify(vk));
                     }
@@ -190,6 +215,31 @@ public sealed class KeyboardHook : IDisposable
         }
         return CallNextHookEx(_hookId, nCode, wParam, lParam);
     }
+
+    private bool CompletesSuppressedHotkey(int vk)
+    {
+        var list = _suppressed;
+        if (list.Length == 0) return false;
+
+        var held = HotkeyModifiers.None;
+        if (IsDown(0x12)) held |= HotkeyModifiers.Alt;
+        if (IsDown(0x11)) held |= HotkeyModifiers.Ctrl;
+        if (IsDown(VK_SHIFT)) held |= HotkeyModifiers.Shift;
+        if (IsDown(0x5B) || IsDown(0x5C)) held |= HotkeyModifiers.Win;
+
+        foreach (var h in list)
+            if (h.Key == vk && h.Modifiers == held) return true;
+        return false;
+    }
+
+    private static bool IsDown(int vk) => (GetAsyncKeyState(vk) & 0x8000) != 0;
+
+    private bool IsTripleTapKey(int vk) => _tripleTapKey switch
+    {
+        TripleTapModifier.Shift => vk is 0xA0 or 0xA1,
+        TripleTapModifier.Alt => vk is 0xA4 or 0xA5,
+        _ => vk is 0xA2 or 0xA3,
+    };
 
     private static KeyGroup Classify(int vk)
     {
@@ -208,7 +258,7 @@ public sealed class KeyboardHook : IDisposable
     {
         if (!TripleTapEnabled) return;
 
-        if (!TripleTapVks.Contains(vk))
+        if (!IsTripleTapKey(vk))
         {
             _tapCount = 0;
             return;
