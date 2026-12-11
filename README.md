@@ -126,9 +126,9 @@ The download is about 160 MB because the .NET runtime is bundled into the single
 
 ## Screenshots
 
-| Vision | Settings |
-|---|---|
-| <img src="Docs/vision.png" width="400" alt="The Vision tab in dark mode: screen and edge choices, and a glow color, fade-out, height, width and position for each key group"> | <img src="Docs/settings.png" width="400" alt="The Settings tab in dark mode: the light and dark toggle, triple-tap mute, shortcuts, Caps Lock mode and the list of sound output devices"> |
+| Vision | Apps | Settings |
+|---|---|---|
+| <img src="Docs/vision.png" width="270" alt="The Vision tab in dark mode: screen and edge choices, and a glow color, fade-out, height, width and position for each key group"> | <img src="Docs/apps.png" width="270" alt="The Apps tab in dark mode: a choice between all apps except excluded ones or allowed apps only, and the list of excluded applications"> | <img src="Docs/settings.png" width="270" alt="The Settings tab in dark mode: the light and dark toggle, triple-tap mute, shortcuts, Caps Lock mode and the list of sound output devices"> |
 
 ## Privacy and security
 
