@@ -2,10 +2,10 @@
 
 # CapsCue
 
-**Hear what you type.**
+**Hear and See what you type.**
 
 A small tray utility that plays a distinct sound for each kind of key, so a stuck
-Caps Lock or an accidentally held Shift is obvious the moment it happens.
+Caps Lock or an accidentally held Shift is obvious the moment it happens. Do you accidentally tap your Caps Lock key when you meant to tap shift? This utility is for you!
 
 [![Build](https://github.com/4Lienau/capscue/actions/workflows/build.yml/badge.svg)](https://github.com/4Lienau/capscue/actions/workflows/build.yml)
 [![Release](https://img.shields.io/github/v/release/4Lienau/capscue)](https://github.com/4Lienau/capscue/releases/latest)
