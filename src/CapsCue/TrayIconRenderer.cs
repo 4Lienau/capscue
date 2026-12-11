@@ -8,7 +8,7 @@ using DColor = System.Drawing.Color;
 namespace CapsCue;
 
 /// <summary>
-/// Draws the app icon: a small 3D keyboard keycap with a "K". The muted variant is a
+/// Draws the app icon: a small 3D keyboard keycap with a "C". The muted variant is a
 /// grey, pressed-down key. Palette and geometry are constants so they are easy to tune.
 /// </summary>
 public static class TrayIconRenderer
@@ -77,7 +77,7 @@ public static class TrayIconRenderer
         using (var font = new Font("Segoe UI", LetterSize * s, System.Drawing.FontStyle.Bold, GraphicsUnit.Pixel))
         using (var text = new GraphicsPath())
         {
-            text.AddString("K", font.FontFamily, (int)font.Style, font.Size, new PointF(0, 0), StringFormat.GenericTypographic);
+            text.AddString("C", font.FontFamily, (int)font.Style, font.Size, new PointF(0, 0), StringFormat.GenericTypographic);
             var b = text.GetBounds();
             // Center on the glyph's own bounds, not the font line box.
             using var move = new Matrix();
